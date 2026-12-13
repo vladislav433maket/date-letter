@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Date Letter — личный конструктор</title>
+<style>
+:root{--bg:#f7f2fa;--ink:#352943;--muted:#786d83;--accent:#a77bd5;--line:#e8dfed;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Arial,sans-serif}
+header{padding:18px max(18px,calc((100% - 1000px)/2));background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+h1{font-size:20px;margin:0}h2{font-size:19px;margin:0 0 12px}p{line-height:1.5}.muted{color:var(--muted);font-size:13px}
+main{max-width:1000px;margin:22px auto;padding:0 15px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:14px}
+button,.btn{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff;color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}.danger{color:#a33}.hidden{display:none!important}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.template{border:1px solid var(--line);border-radius:14px;padding:15px;cursor:pointer;background:#fff}.template.selected{outline:2px solid var(--accent)}
+.preview{border-radius:16px;min-height:300px;padding:30px 18px;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(145deg,#f9dce9,#f5e9ff);color:#633e64}
+.paper{background:#fffdfb;border-radius:18px;padding:25px;max-width:390px;width:100%;box-shadow:0 12px 35px #4b31551c}.paper h2{font: bold 28px Georgia}.paper p{white-space:pre-wrap}.paper button{background:var(--accent);color:white;border:0;border-radius:30px;margin:5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.project{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:12px;margin:8px 0}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#30243a;color:#fff;padding:12px 16px;border-radius:12px;display:none;z-index:20;max-width:90%}
+@media(max-width:600px){header{padding:13px}main{margin:14px auto}.paper h2{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div><h1>💌 Date Letter</h1><div class="muted">Твой личный конструктор приглашений</div></div><div id="account" class="row" style="flex:0 1 auto"><button id="loginBtn" class="primary">Войти через Google</button><button id="logoutBtn" class="hidden">Выйти</button></div></header>
+<main>
+<section id="configNotice" class="card hidden"><h2>Нужна настройка Firebase</h2><p>Вставь конфигурацию своего Firebase-проекта в блок <b>firebaseConfig</b> в файле <code>index.html</code>. Подробная инструкция находится в README.</p></section>
+<section id="loginPanel" class="card"><h2>Личный кабинет</h2><p>Войди через Google, чтобы создавать открытки, сохранять их в Firestore и получать ответы.</p><button id="loginBtn2" class="primary">Продолжить с Google</button><p class="muted">Гостям доступны только открытки по публичной ссылке. Доступ к кабинету защищён Google-входом.</p></section>
+<section id="dashboard" class="hidden">
+ <div class="card"><div class="row"><div><h2>Мои открытки</h2><div class="muted">Сохраняются в твоём аккаунте Google через Firebase.</div></div><button id="newBtn" class="primary">＋ Новая открытка</button></div><div id="projects"></div></div>
+ <div id="editor" class="card hidden">
+  <h2 id="editorHeading">Новая открытка</h2>
+  <div class="grid">
+   <div><label>Название проекта</label><input id="name" value="Приглашение на свидание"></div>
+   <div><label>Имя получателя</label><input id="recipient" value="Котёнок"></div>
+   <div><label>Надпись на конверте</label><input id="seal" value="Нажми на печать"></div>
+   <div><label>Заголовок письма</label><input id="intro" value="У меня есть для тебя план"></div>
+   <div><label>Главный вопрос</label><input id="question" value="Пойдёшь со мной на свидание?"></div>
+   <div><label>Ответ «Да»</label><input id="yes" value="Да, с удовольствием"></div>
+   <div><label>Ответ «Нет»</label><input id="no" value="Нет"></div>
+   <div><label>Вопрос о месте</label><input id="placeQuestion" value="Куда отправимся?"></div>
+   <div><label>Место 1</label><input id="place1" value="Ужин в уютном ресторане"></div>
+   <div><label>Место 2</label><input id="place2" value="Прогулка в парке"></div>
+   <div><label>Место 3</label><input id="place3" value="Кино"></div>
+   <div><label>Место 4</label><input id="place4" value="Пусть будет сюрпризом"></div>
+   <div><label>Финальный заголовок</label><input id="finalTitle" value="Ура! Идём на свидание ❤️"></div>
+   <div><label>Финальное сообщение</label><input id="finalText" value="Буду с нетерпением ждать нашей встречи!"></div>
+   <div><label>Цвет фона</label><input id="bgColor" type="color" value="#f5ddec"></div>
+   <div><label>Цвет кнопок</label><input id="buttonColor" type="color" value="#a77bd5"></div>
+  </div>
+  <label>Фотография (необязательно, автоматически уменьшается до 350 КБ)</label><input id="photo" type="file" accept="image/*">
+  <div class="row" style="margin-top:14px"><button id="saveBtn" class="primary">Сохранить открытку</button><button id="cancelBtn">Закрыть</button></div>
+  <div id="shareArea" class="hidden" style="margin-top:14px"><b>Публичная ссылка</b><p class="muted">Отправь эту ссылку получателю. Она не требует Google-входа.</p><div class="row"><input id="shareUrl" readonly><button id="copyLink">Копировать</button></div></div>
+ </div>
+ <div class="card"><h2>Ответы получателей</h2><div class="muted">Здесь появятся выбранные ответы, место, дата и время.</div><div id="responses"></div></div>
+</section>
+<section id="publicView" class="hidden">
+ <div class="card"><div class="muted">Тебе пришло приглашение 💌</div><div class="preview"><div class="paper" id="publicPaper"></div></div></div>
+</section>
+</main><div id="toast"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,addDoc,setDoc,getDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ВСТАВЬ СЮДА firebaseConfig ИЗ НАСТРОЕК СВОЕГО FIREBASE-ПРОЕКТА
+const firebaseConfig = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
+const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
+const fields=["name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor"];
+function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);d.photoUrl=photoUrl;return d}
+function fill(d){fields.forEach(k=>$(k).value=d[k]??"");photoUrl=d.photoUrl||""}
+function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5"},...d});$("editor").classList.remove("hidden");$("editorHeading").textContent=id?"Редактирование открытки":"Новая открытка";$("shareArea").classList.toggle("hidden",!id);if(id)$("shareUrl").value=location.origin+location.pathname+"?card="+id}
+function hideEditor(){$("editor").classList.add("hidden")}
+async function uploadPhoto(file){
+ if(!file)return photoUrl;
+ if(!file.type.startsWith("image/"))throw Error("Выбери файл изображения");
+ // Бесплатный вариант без Cloud Storage: уменьшаем фото и храним его прямо в документе Firestore.
+ const bitmap=await createImageBitmap(file);
+ const maxSide=1200,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+ const canvas=document.createElement("canvas");
+ canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+ let blob=null;
+ for(const quality of [.78,.68,.58,.48]){
+   blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+   if(blob && blob.size<=350*1024)break;
+ }
+ if(!blob || blob.size>350*1024)throw Error("Не удалось уменьшить фото. Выбери фотографию поменьше.");
+ return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("Не удалось прочитать фото"));reader.readAsDataURL(blob)});
+}
+async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");const f=$("photo").files[0];if(f)d.photoUrl=await uploadPhoto(f);d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl=d.photoUrl||"";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
+async function loadCards(){const q=query(collection(db,"cards"),where("ownerUid","==",user.uid));const snap=await getDocs(q);$("projects").innerHTML="";snap.forEach(s=>{let d=s.data(),row=document.createElement("div");row.className="project";row.innerHTML=`<div><b>${esc(d.name)}</b><div class="muted">${esc(d.recipient)} · ${esc(d.question)}</div></div><div class="row" style="flex:0 0 auto"><button data-edit="${s.id}">Изменить</button><button data-answers="${s.id}">Ответы</button></div>`;$("projects").append(row)});$("projects").querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{let s=await getDoc(doc(db,"cards",b.dataset.edit));showEditor(s.data(),s.id)});$("projects").querySelectorAll("[data-answers]").forEach(b=>b.onclick=()=>loadResponses(b.dataset.answers))}
+async function loadResponses(cardId){const q=query(collection(db,"responses"),where("cardId","==",cardId));const snap=await getDocs(q);$("responses").innerHTML="";if(snap.empty){$("responses").textContent="Ответов пока нет.";return}snap.forEach(s=>{let d=s.data(),el=document.createElement("div");el.className="project";el.innerHTML=`<div><b>${esc(d.answer||"Ответ")}</b><div class="muted">${esc(d.place||"Место не выбрано")} · ${esc(d.date||"Дата не выбрана")} · ${esc(d.time||"")}</div></div>`;$("responses").append(el)})}
+function showPublic(d,cardId){$("loginPanel").classList.add("hidden");$("dashboard").classList.add("hidden");$("publicView").classList.remove("hidden");let p=$("publicPaper");p.innerHTML=`${d.photoUrl?`<img src="${esc(d.photoUrl)}" style="width:110px;height:110px;object-fit:cover;border-radius:15px">`:"<div style='font-size:48px'>💌</div>"}<div class="muted">${esc(d.recipient)}</div><h2>${esc(d.seal)}</h2><button id="pubOpen">Открыть письмо</button>`;$("pubOpen").onclick=()=>{p.innerHTML=`<div class="muted">${esc(d.intro)}</div><h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button>`;$("pubYes").onclick=()=>{let answer=d.yes;p.innerHTML=`<h2>${esc(d.placeQuestion)}</h2>${[d.place1,d.place2,d.place3,d.place4].map((x,i)=>`<button class="placeChoice" data-place="${i}">${esc(x)}</button>`).join("")}`;p.querySelectorAll(".placeChoice").forEach(b=>b.onclick=()=>choosePlace(b.dataset.place,answer,d,cardId,p))};$("pubNo").onclick=()=>{p.innerHTML=`<h2>Спасибо за ответ ❤️</h2><p>Твой ответ сохранён.</p>`;submitResponse(cardId,{answer:d.no},p)}}}
+function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.innerHTML=`<h2>Когда тебе удобно?</h2><label>Дата</label><input id="pubDate" type="date"><label>Время</label><input id="pubTime" type="time" value="18:00"><p>Место: ${esc(place)}</p><button id="pubFinish">Отправить ответ</button>`;$("pubFinish").onclick=()=>{if(!$("pubDate").value){toast("Выбери дату");return}submitResponse(cardId,{answer,place,date:$("pubDate").value,time:$("pubTime").value},p)}}
+async function submitResponse(cardId,data,p){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML="<h2>Спасибо! ❤️</h2><p>Твой ответ отправлен.</p>"}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
+async function start(){if(!configured){$("configNotice").classList.remove("hidden");$("loginBtn").disabled=true;$("loginBtn2").disabled=true;return}app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);$("loginBtn").onclick=$("loginBtn2").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast(e.message)}};$("logoutBtn").onclick=()=>signOut(auth);onAuthStateChanged(auth,async u=>{user=u;const cardId=new URLSearchParams(location.search).get("card");if(cardId){try{const s=await getDoc(doc(db,"cards",cardId));if(!s.exists())throw Error("Открытка не найдена");showPublic(s.data(),cardId)}catch(e){$("publicView").classList.remove("hidden");$("publicView").textContent="Не удалось открыть открытку."}return} $("loginPanel").classList.toggle("hidden",!!u);$("dashboard").classList.toggle("hidden",!u);$("loginBtn").classList.toggle("hidden",!!u);$("logoutBtn").classList.toggle("hidden",!u);if(u){await loadCards()}})}
+$("newBtn").onclick=()=>showEditor();$("saveBtn").onclick=saveCard;$("cancelBtn").onclick=hideEditor;$("copyLink").onclick=async()=>{await navigator.clipboard.writeText($("shareUrl").value);toast("Ссылка скопирована")};start();
+</script>
+</body></html>

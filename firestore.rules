@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /cards/{cardId} {
+      // Публичное чтение нужно, чтобы приглашение открывалось по ссылке.
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if request.auth != null
+                    && resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if request.auth != null
+                    && resource.data.ownerUid == request.auth.uid;
+    }
+    match /responses/{responseId} {
+      // Любой посетитель может отправить ответ на существующую открытку.
+      allow create: if request.resource.data.keys().hasAll(['cardId','answer'])
+                    && request.resource.data.cardId is string
+                    && exists(/databases/$(database)/documents/cards/$(request.resource.data.cardId));
+      // Читать ответы может только владелец соответствующей открытки.
+      allow read: if request.auth != null
+                  && exists(/databases/$(database)/documents/cards/$(resource.data.cardId))
+                  && get(/databases/$(database)/documents/cards/$(resource.data.cardId)).data.ownerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
