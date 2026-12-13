@@ -63,15 +63,14 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,doc,addDoc,setDoc,getDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-// ВСТАВЬ СЮДА firebaseConfig ИЗ НАСТРОЕК СВОЕГО FIREBASE-ПРОЕКТА
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyA6AcjSXcmTTmcjFeJ7hzZOFbAxZrBHcbI",
+  authDomain: "sekret-f59cc.firebaseapp.com",
+  projectId: "sekret-f59cc",
+  messagingSenderId: "792925943686",
+  appId: "1:792925943686:web:3935e76a08c0f90c621e07"
 };
+
 const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
 const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
 const fields=["name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor"];
