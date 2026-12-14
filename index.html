@@ -1,3 +1,4 @@
+<html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Date Letter — личный конструктор</title>
@@ -60,9 +61,9 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 </section>
 </main><div id="toast"></div>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,addDoc,setDoc,getDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import {getFirestore,collection,doc,addDoc,setDoc,getDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 // ВСТАВЬ СЮДА firebaseConfig ИЗ НАСТРОЕК СВОЕГО FIREBASE-ПРОЕКТА
 const firebaseConfig = {
@@ -103,10 +104,52 @@ async function uploadPhoto(file){
 async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");const f=$("photo").files[0];if(f)d.photoUrl=await uploadPhoto(f);d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl=d.photoUrl||"";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
 async function loadCards(){const q=query(collection(db,"cards"),where("ownerUid","==",user.uid));const snap=await getDocs(q);$("projects").innerHTML="";snap.forEach(s=>{let d=s.data(),row=document.createElement("div");row.className="project";row.innerHTML=`<div><b>${esc(d.name)}</b><div class="muted">${esc(d.recipient)} · ${esc(d.question)}</div></div><div class="row" style="flex:0 0 auto"><button data-edit="${s.id}">Изменить</button><button data-answers="${s.id}">Ответы</button></div>`;$("projects").append(row)});$("projects").querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{let s=await getDoc(doc(db,"cards",b.dataset.edit));showEditor(s.data(),s.id)});$("projects").querySelectorAll("[data-answers]").forEach(b=>b.onclick=()=>loadResponses(b.dataset.answers))}
 async function loadResponses(cardId){const q=query(collection(db,"responses"),where("cardId","==",cardId));const snap=await getDocs(q);$("responses").innerHTML="";if(snap.empty){$("responses").textContent="Ответов пока нет.";return}snap.forEach(s=>{let d=s.data(),el=document.createElement("div");el.className="project";el.innerHTML=`<div><b>${esc(d.answer||"Ответ")}</b><div class="muted">${esc(d.place||"Место не выбрано")} · ${esc(d.date||"Дата не выбрана")} · ${esc(d.time||"")}</div></div>`;$("responses").append(el)})}
-function showPublic(d,cardId){$("loginPanel").classList.add("hidden");$("dashboard").classList.add("hidden");$("publicView").classList.remove("hidden");let p=$("publicPaper");p.innerHTML=`${d.photoUrl?`<img src="${esc(d.photoUrl)}" style="width:110px;height:110px;object-fit:cover;border-radius:15px">`:"<div style='font-size:48px'>💌</div>"}<div class="muted">${esc(d.recipient)}</div><h2>${esc(d.seal)}</h2><button id="pubOpen">Открыть письмо</button>`;$("pubOpen").onclick=()=>{p.innerHTML=`<div class="muted">${esc(d.intro)}</div><h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button><p id="noHint" class="muted" aria-live="polite"></p>`;$("pubYes").onclick=()=>{let answer=d.yes;p.innerHTML=`<h2>${esc(d.placeQuestion)}</h2>${[d.place1,d.place2,d.place3,d.place4].map((x,i)=>`<button class="placeChoice" data-place="${i}">${esc(x)}</button>`).join("")}`;p.querySelectorAll(".placeChoice").forEach(b=>b.onclick=()=>choosePlace(b.dataset.place,answer,d,cardId,p))};let noBtn=$("pubNo"),hint=$("noHint"),tries=0;if(d.noEffects!==false){noBtn.onclick=()=>{tries++;if(tries===1){hint.textContent="Ой… кажется, кнопка отказа немного сломалась 😂 Попробуй ещё раз!";noBtn.textContent="Не работает 😅"}else if(tries===2){hint.textContent="Она пытается убежать! 😂";noBtn.style.transform=`translate(${Math.random()*90-45}px, ${Math.random()*45-22}px)`;noBtn.style.transition="transform .25s ease"}else if(tries===3){hint.textContent="Кажется, вокруг кнопки появились сердечки ❤️💗💕";p.insertAdjacentHTML("beforeend","<div id='floatingHearts' style='font-size:26px;animation:heartPop .8s ease-in-out infinite alternate'>❤️ 💗 💕 💖</div>");noBtn.textContent="Ладно, нажми ещё раз ❤️";noBtn.style.transform="translate(0,0)"}else{hint.textContent="Ответ принят ❤️";submitResponse(cardId,{answer:d.no},p)}}}else{noBtn.onclick=()=>{hint.textContent="Ответ принят.";submitResponse(cardId,{answer:d.no},p)}}}}}
+function showPublic(d,cardId){
+ $("loginPanel").classList.add("hidden");
+ $("dashboard").classList.add("hidden");
+ $("publicView").classList.remove("hidden");
+ const p=$("publicPaper");
+ p.innerHTML=`${d.photoUrl?`<img src="${esc(d.photoUrl)}" style="width:110px;height:110px;object-fit:cover;border-radius:15px">`:"<div style='font-size:48px'>💌</div>"}<div class="muted">${esc(d.recipient)}</div><h2>${esc(d.seal)}</h2><button id="pubOpen">Открыть письмо</button>`;
+ $("pubOpen").onclick=()=>{
+  p.innerHTML=`<div class="muted">${esc(d.intro)}</div><h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button><p id="noHint" class="muted" aria-live="polite"></p>`;
+  $("pubYes").onclick=()=>{
+   const answer=d.yes;
+   p.innerHTML=`<h2>${esc(d.placeQuestion)}</h2>${[d.place1,d.place2,d.place3,d.place4].map((x,i)=>`<button class="placeChoice" data-place="${i}">${esc(x)}</button>`).join("")}`;
+   p.querySelectorAll(".placeChoice").forEach(b=>b.onclick=()=>choosePlace(b.dataset.place,answer,d,cardId,p));
+  };
+  const noBtn=$("pubNo"),hint=$("noHint");let tries=0;
+  if(d.noEffects!==false){
+   noBtn.onclick=()=>{
+    tries++;
+    if(tries===1){hint.textContent="Ой… кажется, кнопка отказа немного сломалась 😂 Попробуй ещё раз!";noBtn.textContent="Не работает 😅"}
+    else if(tries===2){hint.textContent="Она пытается убежать! 😂";noBtn.style.transform=`translate(${Math.random()*90-45}px, ${Math.random()*45-22}px)`;noBtn.style.transition="transform .25s ease"}
+    else if(tries===3){hint.textContent="Кажется, вокруг кнопки появились сердечки ❤️💗💕";p.insertAdjacentHTML("beforeend","<div id='floatingHearts' style='font-size:26px;animation:heartPop .8s ease-in-out infinite alternate'>❤️ 💗 💕 💖</div>");noBtn.textContent="Ладно, нажми ещё раз ❤️";noBtn.style.transform="translate(0,0)"}
+    else{hint.textContent="Ответ принят ❤️";submitResponse(cardId,{answer:d.no},p)}
+   };
+  }else{
+   noBtn.onclick=()=>{hint.textContent="Ответ принят.";submitResponse(cardId,{answer:d.no},p)};
+  }
+ };
+}
 function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.innerHTML=`<h2>Когда тебе удобно?</h2><label>Дата</label><input id="pubDate" type="date"><label>Время</label><input id="pubTime" type="time" value="18:00"><p>Место: ${esc(place)}</p><button id="pubFinish">Отправить ответ</button>`;$("pubFinish").onclick=()=>{if(!$("pubDate").value){toast("Выбери дату");return}submitResponse(cardId,{answer,place,date:$("pubDate").value,time:$("pubTime").value},p)}}
 async function submitResponse(cardId,data,p){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML="<h2>Спасибо! ❤️</h2><p>Твой ответ отправлен.</p>"}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
-async function start(){if(!configured){$("configNotice").classList.remove("hidden");$("loginBtn").disabled=true;$("loginBtn2").disabled=true;return}app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);$("loginBtn").onclick=$("loginBtn2").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast(e.message)}};$("logoutBtn").onclick=()=>signOut(auth);onAuthStateChanged(auth,async u=>{user=u;const cardId=new URLSearchParams(location.search).get("card");if(cardId){try{const s=await getDoc(doc(db,"cards",cardId));if(!s.exists())throw Error("Открытка не найдена");showPublic(s.data(),cardId)}catch(e){$("publicView").classList.remove("hidden");$("publicView").textContent="Не удалось открыть открытку."}return} $("loginPanel").classList.toggle("hidden",!!u);$("dashboard").classList.toggle("hidden",!u);$("loginBtn").classList.toggle("hidden",!!u);$("logoutBtn").classList.toggle("hidden",!u);if(u){await loadCards()}})}
+async function start(){
+ if(!configured){$("configNotice").classList.remove("hidden");$("loginBtn").disabled=true;$("loginBtn2").disabled=true;return}
+ try{
+  app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+  $("loginBtn").onclick=$("loginBtn2").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast(e.message)}};
+  $("logoutBtn").onclick=()=>signOut(auth);
+  // Публичная открытка загружается независимо от состояния Google-входа.
+  const cardId=new URLSearchParams(location.search).get("card");
+  if(cardId){
+   $("loginPanel").classList.add("hidden");$("dashboard").classList.add("hidden");$("publicView").classList.remove("hidden");
+   try{const s=await getDoc(doc(db,"cards",cardId));if(!s.exists())throw Error("Открытка не найдена в Firestore (проверь ID и правила чтения)");showPublic(s.data(),cardId)}
+   catch(e){$("publicView").classList.remove("hidden");$("publicView").innerHTML='<div class="card"><h2>Не удалось открыть приглашение</h2><p class="muted">'+esc(e.message||"Ошибка загрузки")+'</p></div>'}
+   return;
+  }
+  onAuthStateChanged(auth,async u=>{user=u;$("loginPanel").classList.toggle("hidden",!!u);$("dashboard").classList.toggle("hidden",!u);$("loginBtn").classList.toggle("hidden",!!u);$("logoutBtn").classList.toggle("hidden",!u);if(u){try{await loadCards()}catch(e){toast("Не удалось загрузить открытки: "+e.message)}}});
+ }catch(e){$("loginPanel").classList.remove("hidden");toast("Ошибка запуска сайта: "+(e.message||e))}
+}
 $("newBtn").onclick=()=>showEditor();$("saveBtn").onclick=saveCard;$("cancelBtn").onclick=hideEditor;$("copyLink").onclick=async()=>{await navigator.clipboard.writeText($("shareUrl").value);toast("Ссылка скопирована")};start();
 </script>
 </body></html>
