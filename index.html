@@ -134,7 +134,16 @@ async function loadResponses(cardId){const q=query(collection(db,"responses"),wh
 function photoList(d){return [d.mainPhotoUrl||d.photoUrl,...(Array.isArray(d.galleryUrls)?d.galleryUrls:splitUrls(d.galleryUrls))].filter(Boolean).slice(0,13)}
 function applyTheme(d,p){const themes={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)"};p.style.background=d.theme==="custom"?(d.bgColor||"#f5ddec"):(themes[d.theme]||themes.romantic);p.style.color=d.theme==="night"?"#fff":"#633e64";p.style.setProperty("--accent",d.buttonColor||"#a77bd5");p.querySelectorAll("button").forEach(b=>{b.style.borderColor=d.buttonColor||"#a77bd5"})}
 function particles(d){if(!d.heartsEffect&&!d.petalsEffect&&!d.starsEffect)return;const symbols=[...(d.heartsEffect?["❤️","💕","💗"]:[]),...(d.petalsEffect?["🌸","🌹","🌷"]:[]),...(d.starsEffect?["✨","⭐"]:[])];for(let i=0;i<18;i++){const e=document.createElement("div");e.className="particle";e.textContent=symbols[i%symbols.length];e.style.left=Math.random()*100+"vw";e.style.animationDelay=(Math.random()*2)+"s";document.body.append(e);setTimeout(()=>e.remove(),7500)}}
-function photoMarkup(d,where="all"){const urls=photoList(d);if(
+
+function photoMarkup(d,where="all"){
+ const urls=photoList(d);
+ if(!urls.length)return "";
+ const timing=d.photoTiming||"immediately";
+ if(where==="cover"&&timing!=="immediately")return "";
+ if(where==="after"&&timing!=="afterOpen")return "";
+ if(where==="yes"&&timing!=="afterYes")return "";
+ const style=d.photoStyle||"gallery";
+ const imgs=urls.map(u=>`<img class="pubPhoto" src="${esc(u)}" alt="Фото">`);
  if(style==="polaroid")return `<div class="polaroid"><img src="${esc(urls[0])}" alt="Фото"><div style="font-family:cursive">С любовью ❤️</div></div>${urls.length>1?`<div class="pubGallery">${imgs.slice(1).join("")}</div>`:""}`;
  if(style==="album")return `<div class="albumPage"><div style="font-family:Georgia;font-size:18px">Наши моменты</div><div class="pubGallery">${imgs.join("")}</div></div>`;
  if(style==="slideshow")return `<div class="albumPage"><img id="slidePhoto" class="pubPhoto" src="${esc(urls[0])}" alt="Слайд"><div class="row"><button id="slidePrev">←</button><span id="slideCount">1 / ${urls.length}</span><button id="slideNext">→</button></div></div>`;
@@ -143,7 +152,9 @@ function photoMarkup(d,where="all"){const urls=photoList(d);if(
  if(style==="heart")return `<div class="heartCollage">${urls.slice(0,4).map(u=>`<img src="${esc(u)}" alt="Фото">`).join("")}</div>`;
  if(style==="floating")return `<div class="pubGallery">${urls.map(u=>`<img class="floatPhoto" src="${esc(u)}" alt="Фото">`).join("")}</div>`;
  if(style==="film")return `<div class="filmstrip">${imgs.join("")}</div>`;
- return `<div class="pubGallery">${imgs.join("")}</div>`}
+ return `<div class="pubGallery">${imgs.join("")}</div>`;
+}
+ 
 function wirePhotoControls(p,d){const urls=photoList(d);if($("slidePhoto")){let i=0;const set=()=>{$("slidePhoto").src=urls[i];$("slideCount").textContent=(i+1)+" / "+urls.length};$("slidePrev").onclick=()=>{i=(i+urls.length-1)%urls.length;set()};$("slideNext").onclick=()=>{i=(i+1)%urls.length;set()}}
  if($("revealPhoto"))$("revealPhoto").onclick=()=>{$("secretPhoto").classList.remove("hidden");$("revealPhoto").classList.add("hidden")};
  if($("puzzleGrid")){let n=0;$("puzzleGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.disabled)return;b.disabled=true;b.style.opacity="1";n++;$("puzzleStatus").textContent=`Открыто ${n} из 4 частей`;if(n===4){$("puzzleFull").classList.remove("hidden");$("puzzleStatus").textContent="Получилось! ❤️"}})}}
