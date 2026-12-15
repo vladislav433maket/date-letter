@@ -1,3 +1,4 @@
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -130,4 +131,4 @@ async function loadResponses(cardId){const q=query(collection(db,"responses"),wh
 function photoList(d){return [d.mainPhotoUrl||d.photoUrl,...(Array.isArray(d.galleryUrls)?d.galleryUrls:splitUrls(d.galleryUrls))].filter(Boolean).slice(0,13)}
 function applyTheme(d,p){const themes={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)"};p.style.background=d.theme==="custom"?(d.bgColor||"#f5ddec"):(themes[d.theme]||themes.romantic);p.style.color=d.theme==="night"?"#fff":"#633e64";p.style.setProperty("--accent",d.buttonColor||"#a77bd5");p.querySelectorAll("button").forEach(b=>{b.style.borderColor=d.buttonColor||"#a77bd5"})}
 function particles(d){if(!d.heartsEffect&&!d.petalsEffect&&!d.starsEffect)return;const symbols=[...(d.heartsEffect?["❤️","💕","💗"]:[]),...(d.petalsEffect?["🌸","🌹","🌷"]:[]),...(d.starsEffect?["✨","⭐"]:[])];for(let i=0;i<18;i++){const e=document.createElement("div");e.className="particle";e.textContent=symbols[i%symbols.length];e.style.left=Math.random()*100+"vw";e.style.animationDelay=(Math.random()*2)+"s";document.body.append(e);setTimeout(()=>e.remove(),7500)}}
- function photoMarkup(d,where="all"){const urls=photoList(d);if(!urls.length)return "";const timing=d.photoTiming||"immediately";if(timing==="immediately"&&where!=="cover
+function photoMarkup(d,where="all"){const urls=photoList(d);if(!urls.length)return "";const timing=d.photoTiming||"immediately";if(timing==="immediately"&
