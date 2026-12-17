@@ -189,7 +189,8 @@ function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.i
 async function submitResponse(cardId,data,p,d={}){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML=`<h2>${esc(d.finalTitle||"Спасибо! ❤️")}</h2><p>${esc(d.finalText||"Твой ответ отправлен.")}</p>`;applyTheme(d,p);if(d.finalEffect!==false)particles({...d,petalsEffect:true,heartsEffect:true,starsEffect:true});if(d.fireworksEffect)fireworks();}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
 async function start(){
   app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
-  $("loginBtn").onclick=$("loginBtn2").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast(e.message)}};
+  try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast(e.message)}};
+$("loginBtn").onclick=$("loginBtn2").onclick=()=>{alert("Кнопка работает")};  
   $("logoutBtn").onclick=()=>signOut(auth);
   // Публичная открытка загружается независимо от состояния Google-входа.
   const cardId=new URLSearchParams(location.search).get("card");
