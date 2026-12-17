@@ -188,6 +188,7 @@ function showPublic(d,cardId){
 function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.innerHTML=`<h2>Когда тебе удобно?</h2><label>Дата</label><input id="pubDate" type="date"><label>Время</label><input id="pubTime" type="time" value="18:00"><p>Место: ${esc(place)}</p>${d.mapUrl&&validImageUrl(d.mapUrl)?`<p><a href="${esc(d.mapUrl)}" target="_blank" rel="noopener">Открыть место на карте 🗺️</a></p>`:""}<label><input id="pubConfirm" type="checkbox" style="width:auto"> Подтверждаю выбранное место и время</label><button id="pubFinish">Отправить ответ</button>`;applyTheme(d,p);$("pubFinish").onclick=()=>{if(!$("pubDate").value){toast("Выбери дату");return}submitResponse(cardId,{answer,place,date:$("pubDate").value,time:$("pubTime").value,confirmed:$("pubConfirm").checked},p,d)}}
 async function submitResponse(cardId,data,p,d={}){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML=`<h2>${esc(d.finalTitle||"Спасибо! ❤️")}</h2><p>${esc(d.finalText||"Твой ответ отправлен.")}</p>`;applyTheme(d,p);if(d.finalEffect!==false)particles({...d,petalsEffect:true,heartsEffect:true,starsEffect:true});if(d.fireworksEffect)fireworks();}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
 async function start(){
+  alert("Функция start запущена");
   app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
   try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast(e.message)}};
 $("loginBtn").onclick=$("loginBtn2").onclick=()=>{alert("Кнопка работает")};  
