@@ -107,7 +107,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
  </div>
  <div id="previewPanel" class="card hidden"><div class="row"><h2>Предпросмотр открытки</h2><button id="closePreview">Закрыть предпросмотр</button></div><div id="previewContent" class="preview"><div class="paper"></div></div><p class="muted">Это визуальный просмотр оформления. Полную проверку кнопок, музыки и сохранения выполняй по публичной ссылке после сохранения.</p></div>
  <div class="card"><h2>Ответы получателей</h2><div class="muted">Здесь появятся выбранные ответы, место, дата и время.</div><div id="responses"></div></div>
-</е>
+</section>
 <section id="publicView" class="hidden">
  <div class="card"><div class="muted">Тебе пришло приглашение 💌</div><div class="preview"><div class="paper" id="publicPaper"></div></div></div>
 </section>
@@ -139,7 +139,7 @@ function toast(s){$("toast").textContent=s;$("toast").style.display="block";setT
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);checks.forEach(k=>d[k]=$(k).checked);d.galleryUrls=splitUrls(d.galleryUrls);d.noEffects=$("noEffects").checked;return d}
 function fill(d){fields.forEach(k=>{let v=d[k]??"";if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
-function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",photoPosi
+function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",pho
                                                          function applyTemplate(){const k=$("templatePreset").value;const presets={date:{intro:"У меня есть для тебя маленький сюрприз",question:"Проведёшь этот вечер со мной?",yes:"Да, с радостью ❤️",no:"Нет",placeQuestion:"Куда отправимся?",finalTitle:"Это будет чудесный вечер! ❤️"},confession:{intro:"Я давно хотел сказать тебе кое-что важное…",question:"Позволишь мне быть ближе к тебе?",yes:"Да ❤️",no:"Мне нужно время",placeQuestion:"Где поговорим?",finalTitle:"Спасибо, что выслушала ❤️"},anniversary:{intro:"Сегодня особенный день для нас",question:"Отпразднуем нашу дату вместе?",yes:"Конечно! ❤️",no:"Не получится",placeQuestion:"Как отметим?",finalTitle:"С нашей датой! ❤️"},proposal:{intro:"У меня есть самый важный вопрос…",question:"Ты выйдешь за меня?",yes:"ДА! ❤️",no:"Мне нужно подумать",placeQuestion:"Как отметим этот момент?",finalTitle:"Самый счастливый день! 💍"}};Object.entries(presets[k]).forEach(([id,v])=>$(id).value=v);toast("Шаблон применён. Можешь изменить любой текст.")}
 function hideEditor(){$("editor").classList.add("hidden")}
 async function uploadPhoto(){return ""}
@@ -181,28 +181,67 @@ function showPublic(d,cardId){
  $("pubOpen").onclick=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`<div class="letterReveal">${openTop}<div class="muted">${esc(d.intro)}</div>${openMiddle}${decorationMarkup(d)}${storyMarkup(d)}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button><button id="pubThink">${esc(d.thinkAnswer||"Подумаю 🤔")}</button><button id="pubCustom">${esc(d.customAnswer||"Свой вариант ✍️")}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p></div>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);wireStoryControls(d);
   $("pubYes").onclick=()=>{p.innerHTML=`${photoMarkup(d,"yes")}<h2>${esc(d.placeQuestion)}</h2>${[d.place1,d.place2,d.place3,d.place4].filter(Boolean).map((x,i)=>`<button class="placeChoice" data-place="${i}">${esc(x)}</button>`).join("")}`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);p.querySelectorAll(".placeChoice").forEach(b=>b.onclick=()=>choosePlace(b.dataset.place,d.yes,d,cardId,p))};
   $("pubThink").onclick=()=>submitResponse(cardId,{answer:d.thinkAnswer||"Подумаю"},p,d);
-  $("pubCustom").onclick=()=>{p.innerHTML=`<h2>Твой вариант ❤️</h2><textarea id="customReply" rows="4" placeholder="Напиши свой ответ..."></textarea><button id="sendCustom" class="primary">Отправить</button>`;applyTheme(d,p);$("sendCustom").onclick=()=>{const v=$("customReply").value.trim();if(!v){toast("Напиши свой вариант");return}submitResponse(cardId,{answer:v},p,d)}};
+  $("pubCufunctionstom").onclick=()=>{p.innerHTML=`<h2>Твой вариант ❤️</h2><textarea id="customReply" rows="4" placeholder="Напиши свой ответ..."></textarea><button id="sendCustom" class="primary">Отправить</button>`;applyTheme(d,p);$("sendCustom").onclick=()=>{const v=$("customReply").value.trim();if(!v){toast("Напиши свой вариант");return}submitResponse(cardId,{answer:v},p,d)}};
   const noBtn=$("pubNo"),hint=$("noHint");let tries=0;if(d.noEffects!==false){noBtn.onclick=()=>{tries++;if(tries===1){hint.textContent="Ой… кажется, кнопка отказа немного сломалась 😂 Попробуй ещё раз!";noBtn.textContent="Не работает 😅"}else if(tries===2){hint.textContent="Она пытается убежать! 😂";noBtn.style.transform=`translate(${Math.random()*90-45}px, ${Math.random()*45-22}px)`;noBtn.style.transition="transform .25s ease"}else if(tries===3){hint.textContent="Кажется, вокруг кнопки появились сердечки ❤️💗💕";if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false});noBtn.textContent="Ладно, нажми ещё раз ❤️";noBtn.style.transform="translate(0,0)"}else{hint.textContent="Ответ принят ❤️";submitResponse(cardId,{answer:d.no},p,d)}}}else noBtn.onclick=()=>submitResponse(cardId,{answer:d.no},p,d);
  };
 }
 function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.innerHTML=`<h2>Когда тебе удобно?</h2><label>Дата</label><input id="pubDate" type="date"><label>Время</label><input id="pubTime" type="time" value="18:00"><p>Место: ${esc(place)}</p>${d.mapUrl&&validImageUrl(d.mapUrl)?`<p><a href="${esc(d.mapUrl)}" target="_blank" rel="noopener">Открыть место на карте 🗺️</a></p>`:""}<label><input id="pubConfirm" type="checkbox" style="width:auto"> Подтверждаю выбранное место и время</label><button id="pubFinish">Отправить ответ</button>`;applyTheme(d,p);$("pubFinish").onclick=()=>{if(!$("pubDate").value){toast("Выбери дату");return}submitResponse(cardId,{answer,place,date:$("pubDate").value,time:$("pubTime").value,confirmed:$("pubConfirm").checked},p,d)}}
 async function submitResponse(cardId,data,p,d={}){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML=`<h2>${esc(d.finalTitle||"Спасибо! ❤️")}</h2><p>${esc(d.finalText||"Твой ответ отправлен.")}</p>`;applyTheme(d,p);if(d.finalEffect!==false)particles({...d,petalsEffect:true,heartsEffect:true,starsEffect:true});if(d.fireworksEffect)fireworks();}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
+
 async function start(){
-  alert("Функция start запущена");
-  app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
-  try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){toast(e.message)}};
-$("loginBtn").onclick=$("loginBtn2").onclick=()=>{alert("Кнопка работает")};  
-  $("logoutBtn").onclick=()=>signOut(auth);
-  // Публичная открытка загружается независимо от состояния Google-входа.
-  const cardId=new URLSearchParams(location.search).get("card");
-  if(cardId){
-   $("loginPanel").classList.add("hidden");$("dashboard").classList.add("hidden");$("publicView").classList.remove("hidden");
-   try{const s=await getDoc(doc(db,"cards",cardId));if(!s.exists())throw Error("Открытка не найдена в Firestore (проверь ID и правила чтения)");showPublic(s.data(),cardId)}
-   catch(e){$("publicView").classList.remove("hidden");$("publicView").innerHTML='<div class="card"><h2>Не удалось открыть приглашение</h2><p class="muted">'+esc(e.message||"Ошибка загрузки")+'</p></div>'}
-   return;
+  try{
+    app=initializeApp(firebaseConfig);
+    auth=getAuth(app);
+    db=getFirestore(app);
+
+    const login=async()=>{
+      try{
+        await signInWithPopup(auth,new GoogleAuthProvider());
+      }catch(e){
+        toast(e.message||"Не удалось войти");
+      }
+    };
+
+    $("loginBtn").onclick=login;
+    $("loginBtn2").onclick=login;
+    $("logoutBtn").onclick=()=>signOut(auth);
+
+    const cardId=new URLSearchParams(location.search).get("card");
+
+    if(cardId){
+      $("loginPanel").classList.add("hidden");
+      $("dashboard").classList.add("hidden");
+      $("publicView").classList.remove("hidden");
+      try{
+        const s=await getDoc(doc(db,"cards",cardId));
+        if(!s.exists()) throw Error("Открытка не найдена в Firestore");
+        showPublic(s.data(),cardId);
+      }catch(e){
+        $("publicView").classList.remove("hidden");
+        $("publicView").innerHTML='<div class="card"><h2>Не удалось открыть приглашение</h2><p class="muted">'+esc(e.message||"Ошибка загрузки")+'</p></div>';
+      }
+      return;
+    }
+
+    onAuthStateChanged(auth,async u=>{
+      user=u;
+      $("loginPanel").classList.toggle("hidden",!!u);
+      $("dashboard").classList.toggle("hidden",!u);
+      $("loginBtn").classList.toggle("hidden",!!u);
+      $("logoutBtn").classList.toggle("hidden",!u);
+      if(u){
+        try{
+          await loadCards();
+        }catch(e){
+          toast("Не удалось загрузить открытки: "+e.message);
+        }
+      }
+    });
+
+  }catch(e){
+    $("loginPanel").classList.remove("hidden");
+    toast("Ошибка запуска сайта: "+(e.message||e));
   }
-  onAuthStateChanged(auth,async u=>{user=u;$("loginPanel").classList.toggle("hidden",!!u);$("dashboard").classList.toggle("hidden",!u);$("loginBtn").classList.toggle("hidden",!!u);$("logoutBtn").classList.toggle("hidden",!u);if(u){try{await loadCards()}catch(e){toast("Не удалось загрузить открытки: "+e.message)}}});
- }catch(e){$("loginPanel").classList.remove("hidden");toast("Ошибка запуска сайта: "+(e.message||e))}
 }
 $("newBtn").onclick=()=>showEditor();$("applyTemplate").onclick=applyTemplate;$("saveBtn").onclick=saveCard;$("previewBtn").onclick=()=>{const d=getData();if(!validImageUrl(d.mainPhotoUrl)||splitUrls(d.galleryUrls).some(x=>!validImageUrl(x))){toast("Проверь ссылки на фотографии");return}const box=$("previewContent");const bg={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)",custom:d.bgColor};box.style.background=bg[d.theme]||bg.romantic;box.style.color=d.theme==="night"?"#fff":"#633e64";box.innerHTML=`<div class="paper">${photoMarkup(d,"cover")||"<div style='font-size:48px'>💌</div>"}<div class="muted">${esc(d.recipient)}</div><h2>${esc(d.seal)}</h2><p>${esc(d.intro)}</p>${decorationMarkup(d)}${storyMarkup(d)}<h2>${esc(d.question)}</h2><button>${esc(d.yes)}</button><button>${esc(d.no)}</button>${d.secretMessage?`<p>💝 Секретное послание настроено</p>`:""}</div>`;$("previewPanel").classList.remove("hidden");$("previewPanel").scrollIntoView({behavior:"smooth",block:"start"})};$("closePreview").onclick=()=>$("previewPanel").classList.add("hidden");$("cancelBtn").onclick=hideEditor;$("copyLink").onclick=async()=>{await navigator.clipboard.writeText($("shareUrl").value);toast("Ссылка скопирована")};$("mainPhotoUrl").addEventListener("input",updatePhotoPreview);$("galleryUrls").addEventListener("input",updatePhotoPreview);start();
 </script>
