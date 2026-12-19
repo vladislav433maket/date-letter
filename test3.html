@@ -1,248 +1,741 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Date Letter 3.0 — личный конструктор</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Date Letter 3.0</title>
+
 <style>
-:root{--bg:#f7f2fa;--ink:#352943;--muted:#786d83;--accent:#a77bd5;--line:#e8dfed;--card:#fff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Arial,sans-serif}
-header{padding:18px max(18px,calc((100% - 1000px)/2));background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
-h1{font-size:20px;margin:0}h2{font-size:19px;margin:0 0 12px}p{line-height:1.5}.muted{color:var(--muted);font-size:13px}
-main{max-width:1000px;margin:22px auto;padding:0 15px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:14px}
-button,.btn{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fff;color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
-.primary{background:var(--accent);border-color:var(--accent);color:#fff}.danger{color:#a33}.hidden{display:none!important}
-input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
-label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.template{border:1px solid var(--line);border-radius:14px;padding:15px;cursor:pointer;background:#fff}.template.selected{outline:2px solid var(--accent)}
-.preview{border-radius:16px;min-height:300px;padding:30px 18px;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(145deg,#f9dce9,#f5e9ff);color:#633e64}
-.paper{background:#fffdfb;border-radius:18px;padding:25px;max-width:390px;width:100%;box-shadow:0 12px 35px #4b31551c}.paper h2{font: bold 28px Georgia}.paper p{white-space:pre-wrap}.paper button{background:var(--accent);color:white;border:0;border-radius:30px;margin:5px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.project{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:12px;margin:8px 0}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#30243a;color:#fff;padding:12px 16px;border-radius:12px;display:none;z-index:20;max-width:90%}
-@keyframes heartPop{from{transform:scale(.9);opacity:.65}to{transform:scale(1.12);opacity:1}}
-@media(max-width:600px){header{padding:13px}main{margin:14px auto}.paper h2{font-size:24px}}
+:root {
+  --bg:#f7f2fa;
+  --card:#ffffff;
+  --ink:#352943;
+  --muted:#786d83;
+  --accent:#a77bd5;
+  --line:#e8dfed;
+  --soft:#f5e9ff;
+}
 
-/* Date Letter 2.0 */
-/* Date Letter 3.0 additions */
-.templateBar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:13px;background:#fff}
-.templateBar>div{flex:1;min-width:180px}.storyTimeline{display:grid;gap:10px;text-align:left;margin:14px 0}.storyItem{background:#fff9fc;border-left:3px solid var(--accent);padding:12px;border-radius:10px}.storyItem img{width:100%;max-height:190px;object-fit:cover;border-radius:9px;margin-top:8px}
-.letterReveal{animation:letterReveal .9s ease both}.letterReveal>*{animation:letterText .8s ease both}@keyframes letterReveal{from{opacity:0;transform:translateY(18px) scale(.98);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}@keyframes letterText{from{opacity:0}to{opacity:1}}
-.firework{position:fixed;z-index:40;pointer-events:none;font-size:25px;animation:firework 1.8s ease-out forwards}@keyframes firework{0%{transform:scale(.2);opacity:0}25%{opacity:1}100%{transform:translateY(-100px) scale(2.2);opacity:0}}
-.paper.layout-wide{max-width:650px}.paper.layout-compact{max-width:330px}.paper.layout-elegant{border:1px solid #e7c9d7;outline:5px solid #fff8fb}
+* {
+  box-sizing:border-box;
+}
 
-.featureBox{border:1px solid var(--line);border-radius:13px;padding:13px;margin:12px 0;background:#fff}
-.featureBox h3{margin:0 0 8px;font-size:16px}.checkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px}.checkgrid label{margin:4px 0;color:var(--ink)}
-.photoPreview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.photoPreview img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
-.pubPhoto{max-width:100%;max-height:330px;object-fit:cover;border-radius:14px;margin:12px auto;display:block;box-shadow:0 8px 24px #35294320}
-.pubGallery{display:flex;gap:9px;overflow-x:auto;padding:8px 2px}.pubGallery img{width:135px;height:150px;object-fit:cover;flex:0 0 auto;border-radius:12px}
-.polaroid{background:#fff;padding:8px 8px 24px;box-shadow:0 5px 18px #35294325;transform:rotate(-2deg);max-width:190px;margin:12px auto}.polaroid img{width:100%;height:180px;object-fit:cover}.filmstrip{display:flex;gap:8px;overflow:auto;background:#29232d;padding:12px;border-radius:12px}.filmstrip img{height:130px;width:105px;object-fit:cover;border:5px solid #fff}
-.albumPage{background:#fffaf2;border:1px solid #eadcc7;padding:12px;border-radius:10px;box-shadow:0 5px 15px #0001}
-.floatPhoto{animation:floatPhoto 4s ease-in-out infinite alternate}.heartCollage{display:grid;grid-template-columns:repeat(2,100px);gap:5px;justify-content:center;transform:rotate(-4deg)}.heartCollage img{width:100px;height:100px;object-fit:cover;border-radius:45% 45% 12px 12px}
-@keyframes floatPhoto{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-10px) rotate(3deg)}}
-@keyframes petalsFall{0%{transform:translateY(-30px) rotate(0);opacity:0}10%{opacity:.9}100%{transform:translateY(420px) rotate(300deg);opacity:0}}
-@keyframes heartsFall{0%{transform:translateY(-30px) scale(.7);opacity:0}15%{opacity:1}100%{transform:translateY(430px) scale(1.2);opacity:0}}
-.particle{position:fixed;top:-25px;z-index:30;pointer-events:none;animation:petalsFall 5s linear forwards;font-size:22px}
-.secretBox{background:#fff0f6;border:1px dashed #d98bab;padding:13px;border-radius:12px;margin:12px 0}
-.countdown{font-size:19px;font-weight:700;letter-spacing:.5px;margin:10px 0}
-.quizOpt{display:block;width:100%;margin:7px 0}
-.puzzleGrid{display:grid;grid-template-columns:repeat(2,minmax(90px,130px));gap:5px;justify-content:center;margin:12px}.puzzleGrid button{height:105px;border-radius:7px;background-size:200% 200%;opacity:.78}
-@media(max-width:600px){.pubPhoto{max-height:260px}.polaroid{max-width:160px}.polaroid img{height:150px}}
+body {
+  margin:0;
+  padding:16px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Arial,sans-serif;
+}
+
+button,input,textarea,select {
+  font:inherit;
+}
+
+button {
+  border:0;
+  border-radius:13px;
+  padding:13px 18px;
+  cursor:pointer;
+  background:var(--accent);
+  color:white;
+  font-weight:600;
+}
+
+button:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+input,textarea,select {
+  width:100%;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:white;
+  color:var(--ink);
+  margin-top:6px;
+}
+
+textarea {
+  min-height:90px;
+  resize:vertical;
+}
+
+label {
+  display:block;
+  margin-top:14px;
+  font-size:14px;
+  font-weight:600;
+}
+
+h1,h2,h3 {
+  margin-top:0;
+}
+
+p {
+  line-height:1.5;
+}
+
+.header {
+  max-width:760px;
+  margin:10px auto 22px;
+  text-align:center;
+}
+
+.logo {
+  font-size:30px;
+  font-weight:800;
+  color:var(--accent);
+}
+
+.subtitle {
+  color:var(--muted);
+  font-size:14px;
+  margin-top:7px;
+}
+
+.container {
+  max-width:760px;
+  margin:auto;
+}
+
+.card {
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:20px;
+  margin-bottom:16px;
+  box-shadow:0 5px 20px #3529430a;
+}
+
+.hidden {
+  display:none !important;
+}
+
+.muted {
+  color:var(--muted);
+  font-size:14px;
+}
+
+.primary {
+  width:100%;
+  margin-top:12px;
+}
+
+.secondary {
+  background:var(--soft);
+  color:var(--ink);
+}
+
+.row {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+.row button {
+  flex:1;
+  min-width:120px;
+}
+
+.section-title {
+  margin-bottom:8px;
+}
+
+.template-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin-top:14px;
+}
+
+.template {
+  border:1px solid var(--line);
+  background:#fff;
+  color:var(--ink);
+  padding:16px 10px;
+  border-radius:15px;
+  text-align:center;
+  min-height:90px;
+}
+
+.template.active {
+  border:2px solid var(--accent);
+  background:var(--soft);
+}
+
+.template span {
+  display:block;
+  font-size:25px;
+  margin-bottom:7px;
+}
+
+.card-item {
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:14px;
+  margin-top:10px;
+  background:#fff;
+}
+
+.preview {
+  background:linear-gradient(145deg,#f9dce9,#f5e9ff);
+  border-radius:20px;
+  padding:25px 18px;
+  text-align:center;
+  min-height:220px;
+}
+
+.preview-envelope {
+  font-size:65px;
+  margin:18px 0;
+}
+
+.preview-title {
+  font-size:24px;
+  font-weight:700;
+  margin:12px 0;
+}
+
+.notice {
+  padding:12px;
+  background:#fff4df;
+  border-radius:12px;
+  color:#76551e;
+  font-size:14px;
+  margin-top:12px;
+}
+
+.footer {
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+  padding:20px 0;
+}
+
+@media(max-width:420px) {
+  body {
+    padding:11px;
+  }
+  .card {
+    padding:16px;
+  }
+}
 </style>
 </head>
-<body>
-<header><div><h1>💌 Date Letter 3.0</h1><div class="muted">Твой личный конструктор приглашений</div></div><div id="account" class="row" style="flex:0 1 auto"><button id="loginBtn" class="primary">Войти через Google</button><button id="logoutBtn" class="hidden">Выйти</button></div></header>
-<main>
-<section id="configNotice" class="card hidden"><h2>Нужна настройка Firebase</h2><p>Вставь конфигурацию своего Firebase-проекта в блок <b>firebaseConfig</b> в файле <code>index.html</code>. Подробная инструкция находится в README.</p></section>
-  <section id="loginPanel" class="card">
-<h2>Личный кабинет</h2>
-<p>Войди через Google, чтобы создавать открытки, сохранять их в Firestore и получать ответы.</p>
-<button id="loginBtn2" class="primary">Продолжить с Google</button>
-<p class="muted">Гостям доступны только открытки по публичной ссылке. Доступ к кабинету защищён Google-входом.</p>
-  </section>
-<section id="dashboard" class="hidden">
- <div class="card"><div class="row"><div><h2>Мои открытки</h2><div class="muted">Сохраняются в твоём аккаунте Google через Firebase.</div></div><button id="newBtn" class="primary">＋ Новая открытка</button></div><div id="projects"></div></div>
- <div id="editor" class="card hidden">
-  <h2 id="editorHeading">Новая открытка</h2>
-  <div class="templateBar"><div><label>Быстрый шаблон</label><select id="templatePreset"><option value="date">Романтическое свидание</option><option value="confession">Признание в чувствах</option><option value="anniversary">Годовщина</option><option value="proposal">Предложение</option></select></div><button type="button" id="applyTemplate" class="primary">Применить шаблон</button></div>
-  <div class="grid">
-   <div><label>Название проекта</label><input id="name" value="Приглашение на свидание"></div>
-   <div><label>Имя получателя</label><input id="recipient" value="Котёнок"></div>
-   <div><label>Надпись на конверте</label><input id="seal" value="Нажми на печать"></div>
-   <div><label>Заголовок письма</label><input id="intro" value="У меня есть для тебя план"></div>
-   <div><label>Главный вопрос</label><input id="question" value="Пойдёшь со мной на свидание?"></div>
-   <div><label>Ответ «Да»</label><input id="yes" value="Да, с удовольствием"></div>
-   <div><label>Ответ «Нет»</label><input id="no" value="Нет"></div>
-   <div><label><input id="noEffects" type="checkbox" checked style="width:auto;margin-right:8px">Включить шуточные эффекты для кнопки «Нет»</label><div class="muted">Можно отключить для каждой открытки отдельно.</div></div>
-   <div><label>Вопрос о месте</label><input id="placeQuestion" value="Куда отправимся?"></div>
-   <div><label>Место 1</label><input id="place1" value="Ужин в уютном ресторане"></div>
-   <div><label>Место 2</label><input id="place2" value="Прогулка в парке"></div>
-   <div><label>Место 3</label><input id="place3" value="Кино"></div>
-   <div><label>Место 4</label><input id="place4" value="Пусть будет сюрпризом"></div>
-   <div><label>Финальный заголовок</label><input id="finalTitle" value="Ура! Идём на свидание ❤️"></div>
-   <div><label>Финальное сообщение</label><input id="finalText" value="Буду с нетерпением ждать нашей встречи!"></div>
-   <div><label>Цвет фона</label><input id="bgColor" type="color" value="#f5ddec"></div>
-   <div><label>Цвет кнопок</label><input id="buttonColor" type="color" value="#a77bd5"></div>
-  </div>
-  <div class="featureBox"><h3>📖 Наша история — Our Story</h3><p class="muted">Каждая строка — отдельный момент. Формат: дата | заголовок | описание | прямая ссылка на фото (последнее необязательно).</p><textarea id="storyTimeline" rows="5" placeholder="Наше знакомство | Первый разговор | Тогда всё и началось | https://...jpg&#10;Первое свидание | Незабываемый вечер | Я понял, что хочу увидеть тебя снова"></textarea></div>
-  <div class="featureBox"><h3>💬 Дополнительные ответы</h3><label>Текст кнопки «Подумаю»</label><input id="thinkAnswer" value="Мне нужно подумать 🤔"><label>Текст кнопки «Свой вариант»</label><input id="customAnswer" value="Хочу предложить свой вариант ✍️"></div>
-  <div class="featureBox"><h3>📸 Фотографии по ссылкам</h3><p class="muted">Сами фотографии не загружаются на сайт. Вставляй прямые ссылки на изображения (например, публичную ссылку на файл, которая открывает само фото).</p>
-   <label>Ссылка на главное фото</label><input id="mainPhotoUrl" type="url" placeholder="https://...jpg">
-   <label>Дополнительные фото — по одной ссылке на строку</label><textarea id="galleryUrls" rows="3" placeholder="https://...jpg"></textarea>
-   <div id="photoPreview" class="photoPreview"></div>
-   <div class="grid"><div><label>Оформление фотографий</label><select id="photoStyle"><option value="polaroid">Полароид</option><option value="album">Фотоальбом</option><option value="slideshow">Слайд-шоу</option><option value="puzzle">Пазл</option><option value="scratch">Секретное фото</option><option value="heart">Коллаж-сердце</option><option value="floating">Парящие фотографии</option><option value="film">Киноплёнка</option><option value="plain">Обычная галерея</option></select></div>
-   <div><label>Когда показывать фото</label><select id="photoTiming"><option value="immediately">Сразу при открытии ссылки</option><option value="after">После открытия конверта</option><option value="yes">После нажатия «Да»</option></select></div></div>
-  </div>
-  <div class="featureBox"><h3>🎵 Музыка</h3><label>Прямая ссылка на аудиофайл (MP3/OGG)</label><input id="musicUrl" type="url" placeholder="https://...mp3"><div class="muted">Получатель сам нажмёт кнопку включения — браузеры могут блокировать автоматический запуск.</div></div>
-  <div class="featureBox"><h3>💝 Секретное послание и мини-игра</h3><label>Секретное послание</label><textarea id="secretMessage" rows="2" placeholder="Напиши что-то особенное..."></textarea><label>Вопрос мини-игры</label><input id="quizQuestion" placeholder="Например: Где будет наше первое свидание?"><label>Варианты ответов — по одному на строку</label><textarea id="quizOptions" rows="3" placeholder="В парке
-В кафе
-В кино"></textarea></div>
-  <div class="featureBox"><h3>🗺️ Карта места встречи</h3><label>Ссылка на место в Google Maps или другой карте</label><input id="mapUrl" type="url" placeholder="https://maps.google.com/..."> <div class="muted">Ссылка появится получателю при выборе места.</div></div>
-  <div class="featureBox"><h3>⏳ Обратный отсчёт</h3><label>Дата и время встречи</label><input id="countdownAt" type="datetime-local"><div class="muted">Если заполнить, получатель увидит отсчёт до встречи.</div></div>
-  <div class="featureBox"><h3>🎨 Оформление и эффекты</h3><div class="grid"><div><label>Тема</label><select id="theme"><option value="romantic">Романтическая</option><option value="soft">Нежная</option><option value="minimal">Минималистичная</option><option value="night">Ночная</option><option value="custom">Свой цвет</option></select></div><div><label>Расположение главного фото</label><select id="photoPosition"><option value="top">Сверху</option><option value="middle">Внутри письма</option><option value="bottom">Внизу</option></select></div></div>
-   <div class="checkgrid"><label><input id="heartsEffect" type="checkbox" checked style="width:auto"> Сердечки</label><label><input id="petalsEffect" type="checkbox" checked style="width:auto"> Лепестки роз</label><label><input id="starsEffect" type="checkbox" checked style="width:auto"> Мерцающие звёзды</label><label><input id="envelopeEffect" type="checkbox" checked style="width:auto"> Анимация конверта</label><label><input id="finalEffect" type="checkbox" checked style="width:auto"> Праздничный финал</label></div>
-  </div>
-  <div class="featureBox"><h3>✨ Расширенный редактор 3.0</h3><div class="grid"><div><label>Шрифт</label><select id="fontFamily"><option value="system-ui">Современный</option><option value="Georgia">Классический</option><option value="cursive">Рукописный</option><option value="serif">Элегантный</option></select></div><div><label>Ширина письма</label><select id="cardLayout"><option value="normal">Обычная</option><option value="wide">Широкая</option><option value="compact">Компактная</option><option value="elegant">С рамкой</option></select></div><div><label>Стиль фона</label><select id="backgroundStyle"><option value="soft">Нежный градиент</option><option value="rose">Розовый</option><option value="night">Звёздная ночь</option><option value="paper">Бумажный</option></select></div><div><label>Украшение</label><select id="decoration"><option value="none">Без украшения</option><option value="hearts">Сердечки ❤️</option><option value="flowers">Цветы 🌸</option><option value="stars">Звёзды ✨</option></select></div></div><div class="checkgrid"><label><input id="fireworksEffect" type="checkbox" checked style="width:auto"> Фейерверк в финале</label></div></div>
-  <div class="row" style="margin-top:14px"><button id="saveBtn" class="primary">Сохранить открытку</button><button id="previewBtn">Предпросмотр</button><button id="cancelBtn">Закрыть</button></div>
-  <div id="shareArea" class="hidden" style="margin-top:14px"><b>Публичная ссылка</b><p class="muted">Отправь эту ссылку получателю. Она не требует Google-входа.</p><div class="row"><input id="shareUrl" readonly><button id="copyLink">Копировать</button></div></div>
- </div>
- <div id="previewPanel" class="card hidden"><div class="row"><h2>Предпросмотр открытки</h2><button id="closePreview">Закрыть предпросмотр</button></div><div id="previewContent" class="preview"><div class="paper"></div></div><p class="muted">Это визуальный просмотр оформления. Полную проверку кнопок, музыки и сохранения выполняй по публичной ссылке после сохранения.</p></div>
- <div class="card"><h2>Ответы получателей</h2><div class="muted">Здесь появятся выбранные ответы, место, дата и время.</div><div id="responses"></div></div>
-</section>
-<section id="publicView" class="hidden">
- <div class="card"><div class="muted">Тебе пришло приглашение 💌</div><div class="preview"><div class="paper" id="publicPaper"></div></div></div>
-</section>
-</main><div id="toast"></div>
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-import {getFirestore,collection,doc,addDoc,setDoc,getDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
-// ВСТАВЬ СЮДА firebaseConfig ИЗ НАСТРОЕК СВОЕГО FIREBASE-ПРОЕКТА
-const firebaseConfig = {
-  apiKey: "AIzaSyA6AcjSXcmTTmcjFeJ7hzZOFbAxZrBHcbI",
+<body>
+
+<header class="header">
+  <div class="logo">💌 Date Letter 3.0</div>
+  <div class="subtitle">Твой личный конструктор романтических приглашений</div>
+</header>
+
+<main class="container">
+
+  <!-- ВХОД -->
+  <section id="loginPanel" class="card">
+    <h2>Личный кабинет</h2>
+    <p class="muted">
+      Создавай персональные открытки, отправляй близким
+      и получай их ответы.
+    </p>
+    <button id="loginBtn" class="primary">
+      Войти через Google
+    </button>
+    <div id="configNotice" class="notice hidden">
+      Необходимо проверить настройки Firebase.
+    </div>
+  </section>
+
+  <!-- КАБИНЕТ -->
+  <section id="dashboard" class="hidden">
+
+    <div class="card">
+      <h2>Мои открытки 💌</h2>
+      <p class="muted">Здесь будут храниться твои созданные приглашения.</p>
+
+      <button id="newBtn" class="primary">
+        ＋ Новая открытка
+      </button>
+
+      <div id="cardsList"></div>
+
+      <button id="logoutBtn" class="secondary primary">
+        Выйти из аккаунта
+      </button>
+    </div>
+
+  </section>
+
+  <!-- РЕДАКТОР -->
+  <section id="editor" class="hidden">
+
+    <div class="card">
+      <h2>Создание открытки ✨</h2>
+      <p class="muted">Сначала выбери основу своего приглашения.</p>
+
+      <div class="template-grid">
+        <button class="template active" data-template="date">
+          <span>🌹</span>
+          Свидание
+        </button>
+
+        <button class="template" data-template="confession">
+          <span>❤️</span>
+          Признание
+        </button>
+
+        <button class="template" data-template="anniversary">
+          <span>💍</span>
+          Годовщина
+        </button>
+
+        <button class="template" data-template="proposal">
+          <span>💌</span>
+          Особенный вопрос
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Основная информация</h3>
+
+      <label>Название открытки</label>
+      <input id="name" value="Приглашение на свидание">
+
+      <label>Кому предназначена открытка?</label>
+      <input id="recipient" value="Котёнок">
+
+      <label>Текст на печати конверта</label>
+      <input id="seal" value="Нажми на печать">
+
+      <label>Вступительный текст</label>
+      <textarea id="intro">У меня есть для тебя план...</textarea>
+
+      <label>Главный вопрос</label>
+      <textarea id="question">Пойдёшь со мной на свидание?</textarea>
+    </div>
+
+    <div class="card">
+      <h3>Предварительный просмотр</h3>
+
+      <div class="preview">
+        <div class="preview-envelope">💌</div>
+        <div class="preview-title">Твоя открытка</div>
+        <p>Здесь появится предварительный просмотр приглашения.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <button id="saveBtn" class="primary">
+        Сохранить открытку
+      </button>
+
+      <button id="backBtn" class="secondary primary">
+        Назад в кабинет
+      </button>
+    </div>
+
+  </section>
+
+  <!-- ПУБЛИЧНАЯ ОТКРЫТКА -->
+  <section id="publicView" class="hidden">
+  <div class="card">
+    <div class="preview">
+      <div class="preview-envelope">💌</div>
+      <h2 id="publicTitle">Тебе пришло приглашение!</h2>
+      <p id="publicIntro">Открой конверт, чтобы узнать секрет.</p>
+      <button id="openEnvelopeBtn">Открыть конверт 💌</button>
+
+      <div id="letterContent" class="hidden">
+        <h2 id="publicQuestion">Пойдёшь со мной?</h2>
+
+        <div id="publicPhotos"></div>
+        <div id="publicStory"></div>
+        <div id="publicMusic"></div>
+
+        <button id="yesBtn">Да ❤️</button>
+        <button id="noBtn">Нет</button>
+        <button id="thinkBtn">Я подумаю 🤔</button>
+        <button id="customBtn">Другой ответ</button>
+      </div>
+    </div>
+  </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  Date Letter 3.0 · Сделано с любовью ❤️
+</footer>
+
+<script type="module">
+
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
+  doc,
+  getDoc,
+  updateDoc
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
   authDomain: "sekret-f59cc.firebaseapp.com",
   projectId: "sekret-f59cc",
   storageBucket: "sekret-f59cc.firebasestorage.app",
   messagingSenderId: "792925943686",
   appId: "1:792925943686:web:3935e76a08c0f90c621e07",
   measurementId: "G-BTXZ1XDW2V"
-};
-const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
-const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
-const fields=["name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","countdownAt","theme","photoPosition","storyTimeline","thinkAnswer","customAnswer","mapUrl","fontFamily","cardLayout","backgroundStyle","decoration"];
-const checks=["noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect","fireworksEffect"];
-function splitUrls(v){return String(v||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,12)}
-function validImageUrl(v){if(!v)return true;try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:"}catch{return false}}
-function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($("galleryUrls").value)].filter(Boolean);$("photoPreview").innerHTML=urls.map(u=>`<img src="${esc(u)}" alt="Предпросмотр" onerror="this.style.opacity='.25'">`).join("")}
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
 
-function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
-function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);checks.forEach(k=>d[k]=$(k).checked);d.galleryUrls=splitUrls(d.galleryUrls);d.noEffects=$("noEffects").checked;return d}
-function fill(d){fields.forEach(k=>{let v=d[k]??"";if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
-function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",pho
-                                                         function applyTemplate(){const k=$("templatePreset").value;const presets={date:{intro:"У меня есть для тебя маленький сюрприз",question:"Проведёшь этот вечер со мной?",yes:"Да, с радостью ❤️",no:"Нет",placeQuestion:"Куда отправимся?",finalTitle:"Это будет чудесный вечер! ❤️"},confession:{intro:"Я давно хотел сказать тебе кое-что важное…",question:"Позволишь мне быть ближе к тебе?",yes:"Да ❤️",no:"Мне нужно время",placeQuestion:"Где поговорим?",finalTitle:"Спасибо, что выслушала ❤️"},anniversary:{intro:"Сегодня особенный день для нас",question:"Отпразднуем нашу дату вместе?",yes:"Конечно! ❤️",no:"Не получится",placeQuestion:"Как отметим?",finalTitle:"С нашей датой! ❤️"},proposal:{intro:"У меня есть самый важный вопрос…",question:"Ты выйдешь за меня?",yes:"ДА! ❤️",no:"Мне нужно подумать",placeQuestion:"Как отметим этот момент?",finalTitle:"Самый счастливый день! 💍"}};Object.entries(presets[k]).forEach(([id,v])=>$(id).value=v);toast("Шаблон применён. Можешь изменить любой текст.")}
-function hideEditor(){$("editor").classList.add("hidden")}
-async function uploadPhoto(){return ""}
-async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");if(!validImageUrl(d.mainPhotoUrl)||splitUrls(Array.isArray(d.galleryUrls)?d.galleryUrls.join("\n"):d.galleryUrls).some(x=>!validImageUrl(x)))throw Error("Проверь ссылки на фотографии: нужны http/https-ссылки");d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl="";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
-async function loadCards(){const q=query(collection(db,"cards"),where("ownerUid","==",user.uid));const snap=await getDocs(q);$("projects").innerHTML="";snap.forEach(s=>{let d=s.data(),row=document.createElement("div");row.className="project";row.innerHTML=`<div><b>${esc(d.name)}</b><div class="muted">${esc(d.recipient)} · ${esc(d.question)}</div></div><div class="row" style="flex:0 0 auto"><button data-edit="${s.id}">Изменить</button><button data-answers="${s.id}">Ответы</button></div>`;$("projects").append(row)});$("projects").querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{let s=await getDoc(doc(db,"cards",b.dataset.edit));showEditor(s.data(),s.id)});$("projects").querySelectorAll("[data-answers]").forEach(b=>b.onclick=()=>loadResponses(b.dataset.answers))}
-async function loadResponses(cardId){const q=query(collection(db,"responses"),where("cardId","==",cardId));const snap=await getDocs(q);$("responses").innerHTML="";if(snap.empty){$("responses").textContent="Ответов пока нет.";return}snap.forEach(s=>{let d=s.data(),el=document.createElement("div");el.className="project";el.innerHTML=`<div><b>${esc(d.answer||"Ответ")}</b><div class="muted">${esc(d.place||"Место не выбрано")} · ${esc(d.date||"Дата не выбрана")} · ${esc(d.time||"")}</div></div>`;$("responses").append(el)})}
-function photoList(d){return [d.mainPhotoUrl||d.photoUrl,...(Array.isArray(d.galleryUrls)?d.galleryUrls:splitUrls(d.galleryUrls))].filter(Boolean).slice(0,13)}
-function applyTheme(d,p){const themes={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)"};p.style.background=d.theme==="custom"?(d.bgColor||"#f5ddec"):(themes[d.theme]||themes.romantic);p.style.color=d.theme==="night"?"#fff":"#633e64";p.style.setProperty("--accent",d.buttonColor||"#a77bd5");p.style.fontFamily=d.fontFamily||"system-ui";if(d.backgroundStyle==="night")p.style.color="#fff";const paper=p.classList.contains("paper")?p:p.querySelector(".paper");if(paper){paper.classList.remove("layout-wide","layout-compact","layout-elegant");if(d.cardLayout&&d.cardLayout!=="normal")paper.classList.add("layout-"+d.cardLayout)}if(d.backgroundStyle==="rose")p.style.background="linear-gradient(145deg,#ffdce8,#fff0f5)";else if(d.backgroundStyle==="night")p.style.background="radial-gradient(circle at top,#55436f,#211a30)";else if(d.backgroundStyle==="paper")p.style.background="linear-gradient(145deg,#fffaf0,#f1e5d2)";p.querySelectorAll("button").forEach(b=>{b.style.borderColor=d.buttonColor||"#a77bd5"})}
-function particles(d){if(!d.heartsEffect&&!d.petalsEffect&&!d.starsEffect&&!d.fireworksEffect)return;const symbols=[...(d.heartsEffect?["❤️","💕","💗"]:[]),...(d.petalsEffect?["🌸","🌹","🌷"]:[]),...(d.starsEffect?["✨","⭐"]:[]),...(d.fireworksEffect?["🎆","🎇"]:[])];for(let i=0;i<18;i++){const e=document.createElement("div");e.className="particle";e.textContent=symbols[i%symbols.length];e.style.left=Math.random()*100+"vw";e.style.animationDelay=(Math.random()*2)+"s";document.body.append(e);setTimeout(()=>e.remove(),7500)}}
-function photoMarkup(d,where="all"){const urls=photoList(d);if(!urls.length)return "";const timing=d.photoTiming||"immediately";if(timing==="immediately"&&where!=="cover")return "";if(timing==="after"&&where!=="after")return "";if(timing==="yes"&&where!=="yes")return "";const style=d.photoStyle||"polaroid";const imgs=urls.map((u,i)=>`<img src="${esc(u)}" alt="Фото ${i+1}" class="pubPhoto" onerror="this.style.display='none'">`);
- if(style==="polaroid")return `<div class="polaroid"><img src="${esc(urls[0])}" alt="Фото"><div style="font-family:cursive">С любовью ❤️</div></div>${urls.length>1?`<div class="pubGallery">${imgs.slice(1).join("")}</div>`:""}`;
- if(style==="album")return `<div class="albumPage"><div style="font-family:Georgia;font-size:18px">Наши моменты</div><div class="pubGallery">${imgs.join("")}</div></div>`;
- if(style==="slideshow")return `<div class="albumPage"><img id="slidePhoto" class="pubPhoto" src="${esc(urls[0])}" alt="Слайд"><div class="row"><button id="slidePrev">←</button><span id="slideCount">1 / ${urls.length}</span><button id="slideNext">→</button></div></div>`;
- if(style==="puzzle")return `<div class="secretBox"><p>Собери фотографию: нажми на четыре части ❤️</p><div class="puzzleGrid" id="puzzleGrid">${[0,1,2,3].map(i=>`<button type="button" aria-label="Часть пазла" data-piece="${i}" style="background-image:url('${esc(urls[0])}');background-position:${i%2?"100%":"0%"} ${i>1?"100%":"0%"};background-size:200% 200%"></button>`).join("")}</div><p id="puzzleStatus" class="muted">Открыто 0 из 4 частей</p><img id="puzzleFull" class="pubPhoto hidden" src="${esc(urls[0])}" alt="Собранное фото"></div>`;
- if(style==="scratch")return `<div class="secretBox"><p>Здесь спрятано фото. Нажми, чтобы открыть!</p><button id="revealPhoto">Открыть секретное фото 💝</button><img id="secretPhoto" class="pubPhoto hidden" src="${esc(urls[0])}" alt="Секретное фото"></div>`;
- if(style==="heart")return `<div class="heartCollage">${urls.slice(0,4).map(u=>`<img src="${esc(u)}" alt="Фото">`).join("")}</div>`;
- if(style==="floating")return `<div class="pubGallery">${urls.map(u=>`<img class="floatPhoto" src="${esc(u)}" alt="Фото">`).join("")}</div>`;
- if(style==="film")return `<div class="filmstrip">${imgs.join("")}</div>`;
- return `<div class="pubGallery">${imgs.join("")}</div>`}
-function wirePhotoControls(p,d){const urls=photoList(d);if($("slidePhoto")){let i=0;const set=()=>{$("slidePhoto").src=urls[i];$("slideCount").textContent=(i+1)+" / "+urls.length};$("slidePrev").onclick=()=>{i=(i+urls.length-1)%urls.length;set()};$("slideNext").onclick=()=>{i=(i+1)%urls.length;set()}}
- if($("revealPhoto"))$("revealPhoto").onclick=()=>{$("secretPhoto").classList.remove("hidden");$("revealPhoto").classList.add("hidden")};
- if($("puzzleGrid")){let n=0;$("puzzleGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.disabled)return;b.disabled=true;b.style.opacity="1";n++;$("puzzleStatus").textContent=`Открыто ${n} из 4 частей`;if(n===4){$("puzzleFull").classList.remove("hidden");$("puzzleStatus").textContent="Получилось! ❤️"}})}}
-function addMusic(p,d){if(!d.musicUrl)return;const btn=document.createElement("button");btn.textContent="▶ Включить музыку";btn.style.margin="8px";const audio=new Audio(d.musicUrl);audio.loop=true;audio.preload="none";btn.onclick=async()=>{try{if(audio.paused){await audio.play();btn.textContent="Ⅱ Выключить музыку"}else{audio.pause();btn.textContent="▶ Включить музыку"}}catch(e){toast("Не удалось включить музыку. Проверь прямую ссылку на аудиофайл.")}};p.append(btn)}
-function addCountdown(p,d){if(!d.countdownAt)return;const el=document.createElement("div");el.className="countdown";p.append(el);const update=()=>{const diff=new Date(d.countdownAt).getTime()-Date.now();if(diff<=0){el.textContent="Время нашей встречи наступило! ❤️";return}const days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000),secs=Math.floor(diff%60000/1000);el.textContent=`До встречи: ${days} дн. ${hours} ч. ${mins} мин. ${secs} сек.`};update();const timer=setInterval(()=>{if(!el.isConnected){clearInterval(timer);return}update()},1000)}
-function addSecret(p,d){if(!d.secretMessage)return;const box=document.createElement("div");box.className="secretBox";box.innerHTML=`<button id="secretReveal">У меня есть для тебя секрет 💌</button><p id="secretText" class="hidden">${esc(d.secretMessage)}</p>`;p.append(box);$("secretReveal").onclick=()=>{$("secretText").classList.remove("hidden");$("secretReveal").classList.add("hidden");if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false})}}
-function addQuiz(p,d){if(!d.quizQuestion)return;const opts=String(d.quizOptions||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,6);if(!opts.length)return;const box=document.createElement("div");box.className="secretBox";box.innerHTML=`<b>${esc(d.quizQuestion)}</b><div>${opts.map((x,i)=>`<button class="quizOpt" data-quiz="${i}">${esc(x)}</button>`).join("")}</div><p id="quizResult" class="muted"></p>`;p.append(box);box.querySelectorAll("[data-quiz]").forEach(b=>b.onclick=()=>{$("quizResult").textContent="Твой выбор: "+opts[Number(b.dataset.quiz)]+" ❤️";box.querySelectorAll("button").forEach(x=>x.disabled=true)})}
-function decorationMarkup(d){const map={hearts:"❤️ 💗 💕",flowers:"🌸 🌷 🌹",stars:"✨ ⭐ ✨"};return map[d.decoration]?`<div style="font-size:22px;letter-spacing:7px;margin:8px">${map[d.decoration]}</div>`:""}
-function storyItems(d){return String(d.storyTimeline||"").split("\n").map(x=>x.trim()).filter(Boolean).map(line=>line.split("|").map(x=>x.trim()))}
-function storyCard(a){return `<article class="storyItem"><b>${esc(a[0]||"Наш момент")}</b>${a[1]?`<div><strong>${esc(a[1])}</strong></div>`:""}${a[2]?`<p>${esc(a[2])}</p>`:""}${a[3]&&validImageUrl(a[3])?`<img src="${esc(a[3])}" alt="Наш момент">`:""}</article>`}
-function storyMarkup(d){const items=storyItems(d);if(!items.length)return "";return `<section class="storyTimeline" id="storyTimelineView"><h3>Наша история ❤️</h3><div id="storyPage">${storyCard(items[0])}</div><div class="row"><button type="button" id="storyPrev" disabled>← Назад</button><span id="storyCount" class="muted">1 / ${items.length}</span><button type="button" id="storyNext" ${items.length<2?"disabled":""}>Далее →</button></div></section>`}
-function wireStoryControls(d){const items=storyItems(d);if(items.length<2||!$("storyPage"))return;let i=0;const draw=()=>{$("storyPage").innerHTML=storyCard(items[i]);$("storyCount").textContent=(i+1)+" / "+items.length;$("storyPrev").disabled=i===0;$("storyNext").disabled=i===items.length-1};$("storyPrev").onclick=()=>{if(i>0){i--;draw()}};$("storyNext").onclick=()=>{if(i<items.length-1){i++;draw()}}}
-function fireworks(){for(let i=0;i<12;i++){const e=document.createElement("div");e.className="firework";e.textContent=i%2?"🎆":"✨";e.style.left=(8+Math.random()*84)+"vw";e.style.top=(18+Math.random()*55)+"vh";document.body.append(e);setTimeout(()=>e.remove(),1900)}}
-function showPublic(d,cardId){
- $("loginPanel").classList.add("hidden");$("dashboard").classList.add("hidden");$("publicView").classList.remove("hidden");
- const p=$("publicPaper");applyTheme(d,p);const coverPhoto=photoMarkup(d,"cover");const coverTop=d.photoPosition==="top"?coverPhoto:"",coverMiddle=d.photoPosition==="middle"?coverPhoto:"",coverBottom=d.photoPosition==="bottom"?coverPhoto:"";
- p.innerHTML=`${coverTop||(!coverPhoto?"<div style='font-size:48px'>💌</div>":"")}${decorationMarkup(d)}<div class="muted">${esc(d.recipient)}</div>${coverMiddle}<h2>${esc(d.seal)}</h2>${coverBottom}<button id="pubOpen">Открыть письмо</button>`;
- addMusic(p,d);addCountdown(p,d);if(d.envelopeEffect!==false)p.style.animation="heartPop .8s ease-in-out";
- if((d.photoTiming||"immediately")==="immediately")wirePhotoControls(p,d);
- $("pubOpen").onclick=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`<div class="letterReveal">${openTop}<div class="muted">${esc(d.intro)}</div>${openMiddle}${decorationMarkup(d)}${storyMarkup(d)}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button><button id="pubThink">${esc(d.thinkAnswer||"Подумаю 🤔")}</button><button id="pubCustom">${esc(d.customAnswer||"Свой вариант ✍️")}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p></div>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);wireStoryControls(d);
-  $("pubYes").onclick=()=>{p.innerHTML=`${photoMarkup(d,"yes")}<h2>${esc(d.placeQuestion)}</h2>${[d.place1,d.place2,d.place3,d.place4].filter(Boolean).map((x,i)=>`<button class="placeChoice" data-place="${i}">${esc(x)}</button>`).join("")}`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);p.querySelectorAll(".placeChoice").forEach(b=>b.onclick=()=>choosePlace(b.dataset.place,d.yes,d,cardId,p))};
-  $("pubThink").onclick=()=>submitResponse(cardId,{answer:d.thinkAnswer||"Подумаю"},p,d);
-  $("pubCufunctionstom").onclick=()=>{p.innerHTML=`<h2>Твой вариант ❤️</h2><textarea id="customReply" rows="4" placeholder="Напиши свой ответ..."></textarea><button id="sendCustom" class="primary">Отправить</button>`;applyTheme(d,p);$("sendCustom").onclick=()=>{const v=$("customReply").value.trim();if(!v){toast("Напиши свой вариант");return}submitResponse(cardId,{answer:v},p,d)}};
-  const noBtn=$("pubNo"),hint=$("noHint");let tries=0;if(d.noEffects!==false){noBtn.onclick=()=>{tries++;if(tries===1){hint.textContent="Ой… кажется, кнопка отказа немного сломалась 😂 Попробуй ещё раз!";noBtn.textContent="Не работает 😅"}else if(tries===2){hint.textContent="Она пытается убежать! 😂";noBtn.style.transform=`translate(${Math.random()*90-45}px, ${Math.random()*45-22}px)`;noBtn.style.transition="transform .25s ease"}else if(tries===3){hint.textContent="Кажется, вокруг кнопки появились сердечки ❤️💗💕";if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false});noBtn.textContent="Ладно, нажми ещё раз ❤️";noBtn.style.transform="translate(0,0)"}else{hint.textContent="Ответ принят ❤️";submitResponse(cardId,{answer:d.no},p,d)}}}else noBtn.onclick=()=>submitResponse(cardId,{answer:d.no},p,d);
- };
+let user = null;
+
+const $ = id => document.getElementById(id);
+
+function showPanel(id) {
+  ["loginPanel", "dashboard", "editor", "publicView"]
+    .forEach(name => $(name).classList.add("hidden"));
+
+  $(id).classList.remove("hidden");
 }
-function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.innerHTML=`<h2>Когда тебе удобно?</h2><label>Дата</label><input id="pubDate" type="date"><label>Время</label><input id="pubTime" type="time" value="18:00"><p>Место: ${esc(place)}</p>${d.mapUrl&&validImageUrl(d.mapUrl)?`<p><a href="${esc(d.mapUrl)}" target="_blank" rel="noopener">Открыть место на карте 🗺️</a></p>`:""}<label><input id="pubConfirm" type="checkbox" style="width:auto"> Подтверждаю выбранное место и время</label><button id="pubFinish">Отправить ответ</button>`;applyTheme(d,p);$("pubFinish").onclick=()=>{if(!$("pubDate").value){toast("Выбери дату");return}submitResponse(cardId,{answer,place,date:$("pubDate").value,time:$("pubTime").value,confirmed:$("pubConfirm").checked},p,d)}}
-async function submitResponse(cardId,data,p,d={}){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML=`<h2>${esc(d.finalTitle||"Спасибо! ❤️")}</h2><p>${esc(d.finalText||"Твой ответ отправлен.")}</p>`;applyTheme(d,p);if(d.finalEffect!==false)particles({...d,petalsEffect:true,heartsEffect:true,starsEffect:true});if(d.fireworksEffect)fireworks();}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
 
-async function start(){
-  try{
-    app=initializeApp(firebaseConfig);
-    auth=getAuth(app);
-    db=getFirestore(app);
+// Вход через Google
+$("loginBtn").onclick = async () => {
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    alert("Ошибка входа: " + error.message);
+  }
+};
 
-    const login=async()=>{
-      try{
-        await signInWithPopup(auth,new GoogleAuthProvider());
-      }catch(e){
-        toast(e.message||"Не удалось войти");
-      }
-    };
+// Выход из аккаунта
+$("logoutBtn").onclick = async () => {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    alert("Ошибка выхода: " + error.message);
+  }
+};
 
-    $("loginBtn").onclick=login;
-    $("loginBtn2").onclick=login;
-    $("logoutBtn").onclick=()=>signOut(auth);
+// Проверка авторизации
+onAuthStateChanged(auth, currentUser => {
+  user = currentUser;
 
-    const cardId=new URLSearchParams(location.search).get("card");
+  if (user) {
+    showPanel("dashboard");
+  } else {
+    showPanel("loginPanel");
+  }
+});
 
-    if(cardId){
-      $("loginPanel").classList.add("hidden");
-      $("dashboard").classList.add("hidden");
-      $("publicView").classList.remove("hidden");
-      try{
-        const s=await getDoc(doc(db,"cards",cardId));
-        if(!s.exists()) throw Error("Открытка не найдена в Firestore");
-        showPublic(s.data(),cardId);
-      }catch(e){
-        $("publicView").classList.remove("hidden");
-        $("publicView").innerHTML='<div class="card"><h2>Не удалось открыть приглашение</h2><p class="muted">'+esc(e.message||"Ошибка загрузки")+'</p></div>';
-      }
+let editingId = null;
+
+// Загрузка списка открыток
+async function loadCards() {
+  if (!user) return;
+
+  const list = $("cardsList");
+  list.innerHTML = "<p class='muted'>Загрузка...</p>";
+
+  try {
+    const q = query(
+      collection(db, "cards"),
+      where("ownerUid", "==", user.uid)
+    );
+
+    const snapshot = await getDocs(q);
+
+    list.innerHTML = "";
+
+    if (snapshot.empty) {
+      list.innerHTML = "<p class='muted'>Пока открыток нет.</p>";
       return;
     }
 
-    onAuthStateChanged(auth,async u=>{
-      user=u;
-      $("loginPanel").classList.toggle("hidden",!!u);
-      $("dashboard").classList.toggle("hidden",!u);
-      $("loginBtn").classList.toggle("hidden",!!u);
-      $("logoutBtn").classList.toggle("hidden",!u);
-      if(u){
-        try{
-          await loadCards();
-        }catch(e){
-          toast("Не удалось загрузить открытки: "+e.message);
-        }
-      }
+    snapshot.forEach(item => {
+      const data = item.data();
+
+      const card = document.createElement("div");
+      card.className = "card-item";
+
+      const title = document.createElement("strong");
+      title.textContent = data.name || "Моя открытка";
+
+      const edit = document.createElement("button");
+      edit.textContent = "Редактировать";
+      edit.className = "secondary";
+      edit.style.marginTop = "10px";
+
+      edit.onclick = () => editCard(item.id, data);
+
+      const link = document.createElement("button");
+      link.textContent = "Ссылка на открытку";
+      link.style.marginTop = "10px";
+
+      link.onclick = () => {
+        const url = location.origin +
+          location.pathname + "?card=" + item.id;
+        prompt("Ссылка на открытку:", url);
+      };
+
+      card.append(title, document.createElement("br"), edit, link);
+      list.appendChild(card);
     });
 
-  }catch(e){
-    $("loginPanel").classList.remove("hidden");
-    toast("Ошибка запуска сайта: "+(e.message||e));
+  } catch (error) {
+    list.textContent = "Ошибка загрузки: " + error.message;
   }
 }
-$("newBtn").onclick=()=>showEditor();$("applyTemplate").onclick=applyTemplate;$("saveBtn").onclick=saveCard;$("previewBtn").onclick=()=>{const d=getData();if(!validImageUrl(d.mainPhotoUrl)||splitUrls(d.galleryUrls).some(x=>!validImageUrl(x))){toast("Проверь ссылки на фотографии");return}const box=$("previewContent");const bg={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)",custom:d.bgColor};box.style.background=bg[d.theme]||bg.romantic;box.style.color=d.theme==="night"?"#fff":"#633e64";box.innerHTML=`<div class="paper">${photoMarkup(d,"cover")||"<div style='font-size:48px'>💌</div>"}<div class="muted">${esc(d.recipient)}</div><h2>${esc(d.seal)}</h2><p>${esc(d.intro)}</p>${decorationMarkup(d)}${storyMarkup(d)}<h2>${esc(d.question)}</h2><button>${esc(d.yes)}</button><button>${esc(d.no)}</button>${d.secretMessage?`<p>💝 Секретное послание настроено</p>`:""}</div>`;$("previewPanel").classList.remove("hidden");$("previewPanel").scrollIntoView({behavior:"smooth",block:"start"})};$("closePreview").onclick=()=>$("previewPanel").classList.add("hidden");$("cancelBtn").onclick=hideEditor;$("copyLink").onclick=async()=>{await navigator.clipboard.writeText($("shareUrl").value);toast("Ссылка скопирована")};$("mainPhotoUrl").addEventListener("input",updatePhotoPreview);$("galleryUrls").addEventListener("input",updatePhotoPreview);start();
+
+// Новая открытка
+$("newBtn").onclick = () => {
+  editingId = null;
+
+  $("name").value = "Приглашение на свидание";
+  $("recipient").value = "Котёнок";
+  $("seal").value = "Нажми на печать";
+  $("intro").value = "У меня есть для тебя план...";
+  $("question").value = "Пойдёшь со мной на свидание?";
+
+  showPanel("editor");
+};
+
+// Редактирование существующей открытки
+function editCard(id, data) {
+  editingId = id;
+
+  $("name").value = data.name || "";
+  $("recipient").value = data.recipient || "";
+  $("seal").value = data.seal || "";
+  $("intro").value = data.intro || "";
+  $("question").value = data.question || "";
+
+  showPanel("editor");
+}
+
+// Сохранение открытки
+$("saveBtn").onclick = async () => {
+  if (!user) {
+    alert("Сначала войди через Google.");
+    return;
+  }
+
+  const data = {
+    name: $("name").value.trim(),
+    recipient: $("recipient").value.trim(),
+    seal: $("seal").value.trim(),
+    intro: $("intro").value.trim(),
+    question: $("question").value.trim(),
+    ownerUid: user.uid,
+    updatedAt: serverTimestamp()
+  };
+
+  if (!data.name) {
+    alert("Введи название открытки.");
+    return;
+  }
+
+  try {
+    if (editingId) {
+      await updateDoc(doc(db, "cards", editingId), data);
+    } else {
+      data.createdAt = serverTimestamp();
+      const result = await addDoc(collection(db, "cards"), data);
+      editingId = result.id;
+    }
+
+    alert("Открытка сохранена! ❤️");
+    await loadCards();
+    showPanel("dashboard");
+
+  } catch (error) {
+    alert("Ошибка сохранения: " + error.message);
+  }
+};
+
+// Возврат в кабинет
+$("backBtn").onclick = () => {
+  showPanel("dashboard");
+};
+
+// Загружаем открытки после входа
+onAuthStateChanged(auth, currentUser => {
+  if (currentUser) {
+    loadCards();
+  }
+});
+
+// Шаблоны открыток
+const templates = {
+  date: {
+    name: "Приглашение на свидание",
+    seal: "Нажми на печать",
+    intro: "У меня есть для тебя особенный план...",
+    question: "Пойдёшь со мной на свидание?"
+  },
+
+  confession: {
+    name: "Моё признание",
+    seal: "Открой моё сердце",
+    intro: "Я давно хотел сказать тебе кое-что...",
+    question: "Ты знаешь, как много значишь для меня?"
+  },
+
+  anniversary: {
+    name: "Наша годовщина",
+    seal: "Для нас двоих",
+    intro: "Каждый момент рядом с тобой особенный...",
+    question: "Отпразднуем нашу годовщину вместе?"
+  },
+
+  proposal: {
+    name: "Особенный вопрос",
+    seal: "Это для тебя",
+    intro: "Сегодня я хочу спросить тебя кое о чём...",
+    question: "Хочешь разделить со мной особенный момент?"
+  }
+};
+
+let selectedTemplate = "date";
+
+// Выбор шаблона
+document.querySelectorAll(".template").forEach(button => {
+  button.onclick = () => {
+    document.querySelectorAll(".template").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    selectedTemplate = button.dataset.template;
+
+    const template = templates[selectedTemplate];
+
+    $("name").value = template.name;
+    $("seal").value = template.seal;
+    $("intro").value = template.intro;
+    $("question").value = template.question;
+
+    updatePreview();
+  };
+});
+
+// Обновление предпросмотра
+
+  // Загрузка публичной открытки
+async function loadPublicCard(cardId) {
+  try {
+    const snapshot = await getDoc(doc(db, "cards", cardId));
+
+    if (!snapshot.exists()) {
+      alert("Открытка не найдена");
+      return;
+    }
+
+    const data = snapshot.data();
+
+    $("publicTitle").textContent = data.name || "Приглашение ❤️";
+    $("publicIntro").textContent = data.intro || "";
+    $("publicQuestion").textContent =
+      data.question || "Пойдёшь со мной?";
+
+    showPanel("publicView");
+
+    $("openEnvelopeBtn").onclick = () => {
+      $("letterContent").classList.remove("hidden");
+      $("openEnvelopeBtn").classList.add("hidden");
+    };
+
+    async function sendAnswer(answer) {
+      try {
+        await addDoc(collection(db, "responses"), {
+          cardId: cardId,
+          answer: answer,
+          createdAt: serverTimestamp()
+        });
+        alert("Ответ отправлен ❤️");
+      } catch (error) {
+        alert("Ошибка отправки: " + error.message);
+      }
+    }
+
+    $("yesBtn").onclick = async () => {
+      await sendAnswer("Да");
+    };
+
+    $("noBtn").onclick = () => sendAnswer("Нет");
+
+    $("thinkBtn").onclick = () => sendAnswer("Я подумаю");
+
+    $("customBtn").onclick = () => {
+      const answer = prompt("Напиши свой ответ:");
+      if (answer) sendAnswer(answer);
+    };
+
+  } catch (error) {
+    alert("Ошибка загрузки: " + error.message);
+  }
+}
+
+// Проверка ссылки на открытку
+const cardId = new URLSearchParams(location.search).get("card");
+
+if (cardId) {
+  loadPublicCard(cardId);
+      }
+function updatePreview() {
+  const preview = document.querySelector(".preview");
+
+  if (!preview || $("editor").classList.contains("hidden")) {
+    return;
+  }
+
+  preview.innerHTML = `
+    <div class="preview-envelope">💌</div>
+    <div class="preview-title">${escapeHTML($("name").value)}</div>
+    <p>${escapeHTML($("intro").value)}</p>
+    <strong>${escapeHTML($("question").value)}</strong>
+  `;
+}
+
+// Защита текста от HTML-вставок
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+// Автоматическое обновление предпросмотра
+["name", "recipient", "seal", "intro", "question"].forEach(id => {
+  $(id).addEventListener("input", updatePreview);
+});
+
 </script>
-</body></html>
+
+</body>
+</html>
