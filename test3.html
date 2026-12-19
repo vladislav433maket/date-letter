@@ -398,12 +398,15 @@ import {
   getDoc,
   updateDoc
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+  const firebaseConfig = {
+  apiKey: "AIzaSyA6AcjSXcmTTmcjFeJ7hzZOFbAxZrBHcbI",
   authDomain: "sekret-f59cc.firebaseapp.com",
   projectId: "sekret-f59cc",
   storageBucket: "sekret-f59cc.firebasestorage.app",
   messagingSenderId: "792925943686",
   appId: "1:792925943686:web:3935e76a08c0f90c621e07",
   measurementId: "G-BTXZ1XDW2V"
+};
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
