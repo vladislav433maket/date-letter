@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -485,12 +486,15 @@ import {
   getDoc,
   updateDoc
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+  const firebaseConfig = {
+  apiKey: "AIzaSyA6AcjSXcmTTmcjFeJ7hzZOFbAxZrBHcbI",
   authDomain: "sekret-f59cc.firebaseapp.com",
   projectId: "sekret-f59cc",
   storageBucket: "sekret-f59cc.firebasestorage.app",
   messagingSenderId: "792925943686",
   appId: "1:792925943686:web:3935e76a08c0f90c621e07",
   measurementId: "G-BTXZ1XDW2V"
+};
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -508,7 +512,7 @@ function showPanel(id) {
 }
 
 // Вход через Google
-$("loginBtn").onclick = async () => {
+const loginHandler = async () => {
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
@@ -516,6 +520,8 @@ $("loginBtn").onclick = async () => {
   }
 };
 
+$("loginBtn").onclick = loginHandler;
+$("loginBtn2").onclick = loginHandler;
 // Выход из аккаунта
 $("logoutBtn").onclick = async () => {
   try {
@@ -873,10 +879,9 @@ function updatePreview() {
   }
 
   preview.innerHTML = `
-    <div class="preview-envelope">💌</div>
+      <div class="preview-envelope">💌</div>
     <div class="preview-title">${escapeHTML($("name").value)}</div>
     <p>${escapeHTML($("intro").value)}</p>
-        <p>${escapeHTML($("intro").value)}</p>
     <strong>${escapeHTML($("question").value)}</strong>
   `;
 }
