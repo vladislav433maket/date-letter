@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -315,11 +316,98 @@ p {
       <textarea id="intro">У меня есть для тебя план...</textarea>
 
       <label>Главный вопрос</label>
-      <textarea id="question">Пойдёшь со мной на свидание?</textarea>
-    </div>
+      
+<textarea id="question">Пойдёшь со мной на свидание?</textarea>
+  </div>
 
-    <div class="card">
-      <h3>Предварительный просмотр</h3>
+  <div class="card">
+    <h3>📸 Фотографии</h3>
+    <label>Главное фото — прямая ссылка</label>
+    <input id="mainPhotoUrl" placeholder="https://...">
+    <label>Дополнительные фото — ссылки через запятую</label>
+    <textarea id="galleryUrls" placeholder="Ссылка 1, ссылка 2..."></textarea>
+    <label>Стиль фотографий</label>
+    <select id="photoStyle">
+      <option value="plain">Обычный</option>
+      <option value="polaroid">Полароид</option>
+      <option value="album">Альбом</option>
+      <option value="slideshow">Слайд-шоу</option>
+      <option value="film">Фотоплёнка</option>
+      <option value="heart">Коллаж-сердце</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h3>🎵 Музыка и наша история</h3>
+    <label>Прямая ссылка на MP3 или OGG</label>
+    <input id="musicUrl" placeholder="https://...">
+    <label>История отношений (каждая запись с новой строки)</label>
+    <textarea id="storyTimeline" placeholder="Дата | Название | Описание | Ссылка на фото"></textarea>
+  </div>
+
+  <div class="card">
+    <h3>📍 Планирование встречи</h3>
+    <label>Вопрос о месте</label>
+    <input id="placeQuestion" value="Куда отправимся?">
+    <label>Вариант места 1</label>
+    <input id="place1" value="Ужин в ресторане">
+    <label>Вариант места 2</label>
+    <input id="place2" value="Прогулка в парке">
+    <label>Вариант места 3</label>
+    <input id="place3" value="Кино">
+    <label>Вариант места 4</label>
+    <input id="place4" value="Пусть будет сюрпризом">
+    <label>Дата встречи</label>
+    <input id="date" type="date">
+    <label>Время встречи</label>
+    <input id="time" type="time">
+    <label>Ссылка на карту</label>
+    <input id="mapUrl" placeholder="https://...">
+  </div>
+
+  <div class="card">
+    <h3>💌 Дополнительные ответы</h3>
+    <label>Кнопка «Да»</label>
+    <input id="yes" value="Да, с удовольствием ❤️">
+    <label>Кнопка «Нет»</label>
+    <input id="no" value="Нет">
+    <label>Кнопка «Подумаю»</label>
+    <input id="thinkAnswer" value="Я подумаю 🤔">
+    <label>Кнопка своего ответа</label>
+    <input id="customAnswer" value="Другой ответ">
+  </div>
+
+  <div class="card">
+    <h3>🎨 Оформление</h3>
+    <label>Цвет фона</label>
+    <input id="bgColor" type="color" value="#f5ddec">
+    <label>Цвет кнопок</label>
+    <input id="buttonColor" type="color" value="#a77bd5">
+    <label>Шрифт</label>
+    <select id="fontFamily">
+      <option value="Arial">Обычный</option>
+      <option value="Georgia">Романтичный</option>
+      <option value="cursive">Рукописный</option>
+      <option value="serif">Классический</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h3>✨ Эффекты</h3>
+    <label><input id="heartsEffect" type="checkbox" checked> Сердечки</label>
+    <label><input id="petalsEffect" type="checkbox"> Лепестки</label>
+    <label><input id="starsEffect" type="checkbox"> Звёзды</label>
+    <label><input id="fireworksEffect" type="checkbox" checked> Салют после ответа «Да»</label>
+  </div>
+
+  <div class="card">
+    <h3>Предварительный просмотр</h3>
+    <div class="preview">
+      <div class="preview-envelope">💌</div>
+      <div class="preview-title">Твоя открытка</div>
+      <p>Здесь появится предварительный просмотр приглашения.</p>
+    </div>
+  </div>
 
       <div class="preview">
         <div class="preview-envelope">💌</div>
@@ -398,15 +486,12 @@ import {
   getDoc,
   updateDoc
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
-  const firebaseConfig = {
-  apiKey: "AIzaSyA6AcjSXcmTTmcjFeJ7hzZOFbAxZrBHcbI",
   authDomain: "sekret-f59cc.firebaseapp.com",
   projectId: "sekret-f59cc",
   storageBucket: "sekret-f59cc.firebasestorage.app",
   messagingSenderId: "792925943686",
   appId: "1:792925943686:web:3935e76a08c0f90c621e07",
   measurementId: "G-BTXZ1XDW2V"
-};
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -525,14 +610,35 @@ $("newBtn").onclick = () => {
 };
 
 // Редактирование существующей открытки
+
 function editCard(id, data) {
   editingId = id;
 
-  $("name").value = data.name || "";
-  $("recipient").value = data.recipient || "";
-  $("seal").value = data.seal || "";
-  $("intro").value = data.intro || "";
-  $("question").value = data.question || "";
+  const fields = [
+    "name", "recipient", "seal", "intro", "question",
+    "mainPhotoUrl", "galleryUrls", "photoStyle", "musicUrl",
+    "storyTimeline", "placeQuestion", "place1", "place2",
+    "place3", "place4", "date", "time", "mapUrl",
+    "yes", "no", "thinkAnswer", "customAnswer",
+    "bgColor", "buttonColor", "fontFamily"
+  ];
+
+  fields.forEach(id => {
+    if ($(id)) {
+      $(id).value = data[id] ?? "";
+    }
+  });
+
+  const checks = [
+    "heartsEffect", "petalsEffect",
+    "starsEffect", "fireworksEffect"
+  ];
+
+  checks.forEach(id => {
+    if ($(id)) {
+      $(id).checked = data[id] === true;
+    }
+  });
 
   showPanel("editor");
 }
@@ -550,9 +656,62 @@ $("saveBtn").onclick = async () => {
     seal: $("seal").value.trim(),
     intro: $("intro").value.trim(),
     question: $("question").value.trim(),
+
+    mainPhotoUrl: $("mainPhotoUrl").value.trim(),
+    galleryUrls: $("galleryUrls").value.trim(),
+    photoStyle: $("photoStyle").value,
+    musicUrl: $("musicUrl").value.trim(),
+    storyTimeline: $("storyTimeline").value.trim(),
+
+    placeQuestion: $("placeQuestion").value.trim(),
+    place1: $("place1").value.trim(),
+    place2: $("place2").value.trim(),
+    place3: $("place3").value.trim(),
+    place4: $("place4").value.trim(),
+    date: $("date").value,
+    time: $("time").value,
+    mapUrl: $("mapUrl").value.trim(),
+
+    yes: $("yes").value.trim(),
+    no: $("no").value.trim(),
+    thinkAnswer: $("thinkAnswer").value.trim(),
+    customAnswer: $("customAnswer").value.trim(),
+
+    bgColor: $("bgColor").value,
+    buttonColor: $("buttonColor").value,
+    fontFamily: $("fontFamily").value,
+
+    heartsEffect: $("heartsEffect").checked,
+    petalsEffect: $("petalsEffect").checked,
+    starsEffect: $("starsEffect").checked,
+    fireworksEffect: $("fireworksEffect").checked,
+
     ownerUid: user.uid,
     updatedAt: serverTimestamp()
   };
+
+  if (!data.name) {
+    alert("Введи название открытки.");
+    return;
+  }
+
+  try {
+    if (editingId) {
+      await updateDoc(doc(db, "cards", editingId), data);
+    } else {
+      data.createdAt = serverTimestamp();
+      const result = await addDoc(collection(db, "cards"), data);
+      editingId = result.id;
+    }
+
+    alert("Открытка сохранена! ❤️");
+    await loadCards();
+    showPanel("dashboard");
+
+  } catch (error) {
+    alert("Ошибка сохранения: " + error.message);
+  }
+};
 
   if (!data.name) {
     alert("Введи название открытки.");
