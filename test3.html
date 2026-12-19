@@ -519,9 +519,16 @@ const loginHandler = async () => {
     alert("Ошибка входа: " + error.message);
   }
 };
+const loginBtn = $("loginBtn");
+const loginBtn2 = $("loginBtn2");
 
-$("loginBtn").onclick = loginHandler;
-$("loginBtn2").onclick = loginHandler;
+if (loginBtn) {
+  loginBtn.onclick = loginHandler;
+}
+
+if (loginBtn2) {
+  loginBtn2.onclick = loginHandler;
+}
 // Выход из аккаунта
 $("logoutBtn").onclick = async () => {
   try {
