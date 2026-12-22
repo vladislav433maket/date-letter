@@ -115,7 +115,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-import {getFirestore,collection,doc,addDoc,setDoc,getDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+import {getFirestore,collection,doc,addDoc,setDoc,deleteDoc,getDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 // ВСТАВЬ СЮДА firebaseConfig ИЗ НАСТРОЕК СВОЕГО FIREBASE-ПРОЕКТА
 const firebaseConfig = {
@@ -143,8 +143,39 @@ function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглаше�
 function hideEditor(){$("editor").classList.add("hidden")}
 async function uploadPhoto(){return ""}
 async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");if(!validImageUrl(d.mainPhotoUrl)||splitUrls(Array.isArray(d.galleryUrls)?d.galleryUrls.join("\n"):d.galleryUrls).some(x=>!validImageUrl(x)))throw Error("Проверь ссылки на фотографии: нужны http/https-ссылки");d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl="";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
-async function loadCards(){const q=query(collection(db,"cards"),where("ownerUid","==",user.uid));const snap=await getDocs(q);$("projects").innerHTML="";snap.forEach(s=>{let d=s.data(),row=document.createElement("div");row.className="project";row.innerHTML=`<div><b>${esc(d.name)}</b><div class="muted">${esc(d.recipient)} · ${esc(d.question)}</div></div><div class="row" style="flex:0 0 auto"><button data-edit="${s.id}">Изменить</button><button data-answers="${s.id}">Ответы</button></div>`;$("projects").append(row)});$("projects").querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{let s=await getDoc(doc(db,"cards",b.dataset.edit));showEditor(s.data(),s.id)});$("projects").querySelectorAll("[data-answers]").forEach(b=>b.onclick=()=>loadResponses(b.dataset.answers))}
-async function loadResponses(cardId){const q=query(collection(db,"responses"),where("cardId","==",cardId));const snap=await getDocs(q);$("responses").innerHTML="";if(snap.empty){$("responses").textContent="Ответов пока нет.";return}snap.forEach(s=>{let d=s.data(),el=document.createElement("div");el.className="project";el.innerHTML=`<div><b>${esc(d.answer||"Ответ")}</b><div class="muted">${esc(d.place||"Место не выбрано")} · ${esc(d.date||"Дата не выбрана")} · ${esc(d.time||"")}</div></div>`;$("responses").append(el)})}
+let displayedResponseCardId=null;
+async function loadCards(){
+ const q=query(collection(db,"cards"),where("ownerUid","==",user.uid));
+ const snap=await getDocs(q);
+ $("projects").innerHTML="";
+ snap.forEach(s=>{
+  const d=s.data(),row=document.createElement("div");
+  row.className="project";
+  row.innerHTML=`<div><b>${esc(d.name)}</b><div class="muted">${esc(d.recipient)} · ${esc(d.question)}</div></div><div class="row" style="flex:0 0 auto"><button data-edit="${s.id}">Изменить</button><button data-answers="${s.id}">Ответы</button><button class="danger" data-delete>Удалить</button></div>`;
+  row.querySelector("[data-edit]").onclick=async()=>{const card=await getDoc(doc(db,"cards",s.id));if(card.exists())showEditor(card.data(),card.id)};
+  row.querySelector("[data-answers]").onclick=()=>loadResponses(s.id);
+  const remove=row.querySelector("[data-delete]");
+  remove.onclick=()=>deleteCard(s.id,d.name,remove);
+  $("projects").append(row);
+ });
+}
+async function deleteCard(id,name,button){
+ if(button.disabled)return;
+ if(!confirm(`Удалить открытку «${name||"Без названия"}»? Ссылка перестанет работать. Ответы останутся в базе. Отменить удаление нельзя.`))return;
+ button.disabled=true;
+ try{
+  await deleteDoc(doc(db,"cards",id));
+ }catch(e){
+  button.disabled=false;
+  toast("Не удалось удалить открытку: "+(e.message||"ошибка"));
+  return;
+ }
+ if(editingId===id){editingId=null;hideEditor();$("shareArea").classList.add("hidden")}
+ if(displayedResponseCardId===id){displayedResponseCardId=null;$("responses").innerHTML="";$("responses").textContent="Выбери открытку, чтобы увидеть ответы."}
+ toast("Открытка удалена");
+ try{await loadCards()}catch(e){toast("Открытка удалена, но список не обновился. Обнови страницу.")}
+}
+async function loadResponses(cardId){displayedResponseCardId=cardId;const q=query(collection(db,"responses"),where("cardId","==",cardId));const snap=await getDocs(q);if(displayedResponseCardId!==cardId)return;$("responses").innerHTML="";if(snap.empty){$("responses").textContent="Ответов пока нет.";return}snap.forEach(s=>{let d=s.data(),el=document.createElement("div");el.className="project";el.innerHTML=`<div><b>${esc(d.answer||"Ответ")}</b><div class="muted">${esc(d.place||"Место не выбрано")} · ${esc(d.date||"Дата не выбрана")} · ${esc(d.time||"")}</div></div>`;$("responses").append(el)})}
 function photoList(d){return [d.mainPhotoUrl||d.photoUrl,...(Array.isArray(d.galleryUrls)?d.galleryUrls:splitUrls(d.galleryUrls))].filter(Boolean).slice(0,13)}
 function applyTheme(d,p){const themes={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)"};p.style.background=d.theme==="custom"?(d.bgColor||"#f5ddec"):(themes[d.theme]||themes.romantic);p.style.color=d.theme==="night"?"#fff":"#633e64";p.style.setProperty("--accent",d.buttonColor||"#a77bd5");p.querySelectorAll("button").forEach(b=>{b.style.borderColor=d.buttonColor||"#a77bd5"})}
 function particles(d){if(!d.heartsEffect&&!d.petalsEffect&&!d.starsEffect)return;const symbols=[...(d.heartsEffect?["❤️","💕","💗"]:[]),...(d.petalsEffect?["🌸","🌹","🌷"]:[]),...(d.starsEffect?["✨","⭐"]:[])];for(let i=0;i<18;i++){const e=document.createElement("div");e.className="particle";e.textContent=symbols[i%symbols.length];e.style.left=Math.random()*100+"vw";e.style.animationDelay=(Math.random()*2)+"s";document.body.append(e);setTimeout(()=>e.remove(),7500)}}
