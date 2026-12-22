@@ -40,6 +40,23 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 .quizOpt{display:block;width:100%;margin:7px 0}
 .puzzleGrid{display:grid;grid-template-columns:repeat(2,minmax(90px,130px));gap:5px;justify-content:center;margin:12px}.puzzleGrid button{height:105px;border-radius:7px;background-size:200% 200%;opacity:.78}
 @media(max-width:600px){.pubPhoto{max-height:260px}.polaroid{max-width:160px}.polaroid img{height:150px}}
+
+/* Конверт публичной открытки */
+.letter-envelope{position:relative;width:min(250px,85%);height:155px;margin:22px auto 14px;perspective:700px;isolation:isolate}
+.letter-back,.letter-front,.letter-flap,.letter-sheet{position:absolute;inset:0;border-radius:9px}
+.letter-back{background:#d78ca9;box-shadow:0 9px 22px #40213d35}
+.letter-sheet{inset:12px 14px 8px;background:#fff9ed;z-index:1;border:1px solid #e4c7bb;transition:transform .65s ease .25s}
+.letter-sheet::before{content:"";position:absolute;top:15%;left:18%;width:64%;height:3px;background:#d9bcb7;box-shadow:0 9px #e6d0c8,0 18px #e6d0c8;border-radius:3px}
+.letter-front{z-index:2;background:linear-gradient(145deg,#efb6cb,#d98eae);clip-path:polygon(0 0,50% 52%,100% 0,100% 100%,0 100%)}
+.letter-flap{z-index:3;background:linear-gradient(#f7ccda,#e8a5bf);clip-path:polygon(0 0,100% 0,50% 58%);transform-origin:top center;transition:transform .5s ease}
+.paper .letter-seal{position:absolute;z-index:4;left:50%;top:49%;transform:translate(-50%,-50%);width:48px;height:48px;margin:0;padding:0;border:2px solid #e0a3a5;border-radius:50%;background:radial-gradient(circle at 35% 25%,#c9657d,#8c344e);color:#fff2dc;box-shadow:0 3px 7px #60243e55;font-size:24px;transition:opacity .2s,transform .2s}
+.letter-seal:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.letter-envelope.opening .letter-seal{opacity:0;transform:translate(-50%,-50%) scale(.65)}
+.letter-envelope.opening .letter-flap{transform:rotateX(175deg)}
+.letter-envelope.opening .letter-sheet{transform:translateY(-32px)}
+.letter-content{animation:letterAppear .45s ease both}
+@keyframes letterAppear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.letter-envelope *{transition:none!important}.letter-content{animation:none}}
 </style>
 </head>
 <body>
@@ -162,12 +179,21 @@ function addQuiz(p,d){if(!d.quizQuestion)return;const opts=String(d.quizOptions|
 function showPublic(d,cardId){
  $("loginPanel").classList.add("hidden");$("dashboard").classList.add("hidden");$("publicView").classList.remove("hidden");
  const p=$("publicPaper");applyTheme(d,p);const coverPhoto=photoMarkup(d,"cover");const coverTop=d.photoPosition==="top"?coverPhoto:"",coverMiddle=d.photoPosition==="middle"?coverPhoto:"",coverBottom=d.photoPosition==="bottom"?coverPhoto:"";
- p.innerHTML=`${coverTop||(!coverPhoto?"<div style='font-size:48px'>💌</div>":"")}<div class="muted">${esc(d.recipient)}</div>${coverMiddle}<h2>${esc(d.seal)}</h2>${coverBottom}<button id="pubOpen">Открыть письмо</button>`;
- addMusic(p,d);addCountdown(p,d);if(d.envelopeEffect!==false)p.style.animation="heartPop .8s ease-in-out";
+ p.innerHTML=`${coverTop}<div class="muted">${esc(d.recipient)}</div>${coverMiddle}<div class="letter-envelope" id="letterEnvelope"><div class="letter-back" aria-hidden="true"></div><div class="letter-sheet" aria-hidden="true"></div><div class="letter-front" aria-hidden="true"></div><div class="letter-flap" aria-hidden="true"></div><button id="pubOpen" class="letter-seal" aria-label="Открыть письмо">♥</button></div><h2>${esc(d.seal||"Нажми на печать")}</h2>${coverBottom}`;
+ addMusic(p,d);addCountdown(p,d);
  if((d.photoTiming||"immediately")==="immediately")wirePhotoControls(p,d);
- $("pubOpen").onclick=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`${openTop}<div class="muted">${esc(d.intro)}</div>${openMiddle}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);
+ const openLetter=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`<div class="letter-content">${openTop}<div class="muted">${esc(d.intro)}</div>${openMiddle}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p></div>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);
   $("pubYes").onclick=()=>{p.innerHTML=`${photoMarkup(d,"yes")}<h2>${esc(d.placeQuestion)}</h2>${[d.place1,d.place2,d.place3,d.place4].filter(Boolean).map((x,i)=>`<button class="placeChoice" data-place="${i}">${esc(x)}</button>`).join("")}`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);p.querySelectorAll(".placeChoice").forEach(b=>b.onclick=()=>choosePlace(b.dataset.place,d.yes,d,cardId,p))};
   const noBtn=$("pubNo"),hint=$("noHint");let tries=0;if(d.noEffects!==false){noBtn.onclick=()=>{tries++;if(tries===1){hint.textContent="Ой… кажется, кнопка отказа немного сломалась 😂 Попробуй ещё раз!";noBtn.textContent="Не работает 😅"}else if(tries===2){hint.textContent="Она пытается убежать! 😂";noBtn.style.transform=`translate(${Math.random()*90-45}px, ${Math.random()*45-22}px)`;noBtn.style.transition="transform .25s ease"}else if(tries===3){hint.textContent="Кажется, вокруг кнопки появились сердечки ❤️💗💕";if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false});noBtn.textContent="Ладно, нажми ещё раз ❤️";noBtn.style.transform="translate(0,0)"}else{hint.textContent="Ответ принят ❤️";submitResponse(cardId,{answer:d.no},p,d)}}}else noBtn.onclick=()=>submitResponse(cardId,{answer:d.no},p,d);
+ };
+ $("pubOpen").onclick=()=>{
+  const button=$("pubOpen");
+  if(button.disabled)return;
+  button.disabled=true;
+  const reduced=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(d.envelopeEffect===false||reduced){openLetter();return}
+  $("letterEnvelope").classList.add("opening");
+  setTimeout(openLetter,850);
  };
 }
 function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.innerHTML=`<h2>Когда тебе удобно?</h2><label>Дата</label><input id="pubDate" type="date"><label>Время</label><input id="pubTime" type="time" value="18:00"><p>Место: ${esc(place)}</p><button id="pubFinish">Отправить ответ</button>`;applyTheme(d,p);$("pubFinish").onclick=()=>{if(!$("pubDate").value){toast("Выбери дату");return}submitResponse(cardId,{answer,place,date:$("pubDate").value,time:$("pubTime").value},p,d)}}
