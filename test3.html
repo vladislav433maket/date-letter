@@ -66,6 +66,9 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 .story-moment::before{content:"♥";position:absolute;left:-25px;color:var(--accent)}
 .story-moment img{max-width:100%;border-radius:12px}
 .story-entry{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.secret-open{animation:secretReveal .7s ease both}
+@keyframes secretReveal{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.secret-open{animation:none}}
 </style>
 </head>
 <body>
@@ -109,7 +112,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
   <div class="featureBox"><h3>🎵 Музыка</h3><label>Прямая ссылка на аудиофайл (MP3/OGG)</label><input id="musicUrl" type="url" placeholder="https://...mp3"><div class="muted">Получатель сам нажмёт кнопку включения — браузеры могут блокировать автоматический запуск.</div></div>
   <div class="featureBox"><h3>💝 Секретное послание и мини-игра</h3><label>Секретное послание</label><textarea id="secretMessage" rows="2" placeholder="Напиши что-то особенное..."></textarea><label>Вопрос мини-игры</label><input id="quizQuestion" placeholder="Например: Где будет наше первое свидание?"><label>Варианты ответов — по одному на строку</label><textarea id="quizOptions" rows="3" placeholder="В парке
 В кафе
-В кино"></textarea></div>
+В кино"></textarea><label for="quizCorrect">Номер правильного ответа</label><input id="quizCorrect" type="number" min="1" max="6" placeholder="Например, 2"><p class="muted">Укажи номер строки от 1 до 6, чтобы открыть секрет после верного ответа. Оставь пустым для обычной викторины.</p></div>
   <div class="featureBox"><h3>📅 Предложение встречи</h3>
    <label for="meetingDate">Предлагаемая дата</label><input id="meetingDate" type="date">
    <label for="meetingTime">Предлагаемое время</label><input id="meetingTime" type="time">
@@ -151,7 +154,7 @@ const firebaseConfig = {
 };
 const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
 const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
-const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","countdownAt","meetingDate","meetingTime","theme","photoPosition"];
+const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","quizCorrect","countdownAt","meetingDate","meetingTime","theme","photoPosition"];
 const checks=["allowAlternative","noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
 function splitUrls(v){return String(v||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,12)}
 function validImageUrl(v){if(!v)return true;try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:"}catch{return false}}
@@ -164,7 +167,7 @@ function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??"";if
 function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",photoPosition:"top",heartsEffect:true,petalsEffect:true,starsEffect:true,envelopeEffect:true,finalEffect:true},...d});if(!id){$("templateId").value="date";applyLetterTemplate("date")}$("editor").classList.remove("hidden");$("editorHeading").textContent=id?"Редактирование открытки":"Новая открытка";$("shareArea").classList.toggle("hidden",!id);if(id)$("shareUrl").value=location.origin+location.pathname+"?card="+id}
 function hideEditor(){$("editor").classList.add("hidden")}
 async function uploadPhoto(){return ""}
-async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");if(!validImageUrl(d.mainPhotoUrl)||splitUrls(Array.isArray(d.galleryUrls)?d.galleryUrls.join("\n"):d.galleryUrls).some(x=>!validImageUrl(x)))throw Error("Проверь ссылки на фотографии: нужны http/https-ссылки");if(d.story.some(m=>m.photo&&!validImageUrl(m.photo)))throw Error("Проверь ссылки на фото истории");d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl="";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
+async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");if(!validImageUrl(d.mainPhotoUrl)||splitUrls(Array.isArray(d.galleryUrls)?d.galleryUrls.join("\n"):d.galleryUrls).some(x=>!validImageUrl(x)))throw Error("Проверь ссылки на фотографии: нужны http/https-ссылки");if(d.story.some(m=>m.photo&&!validImageUrl(m.photo)))throw Error("Проверь ссылки на фото истории");if(d.quizCorrect){const options=quizChoices(d);if(!d.quizQuestion||!d.secretMessage||!Number.isInteger(Number(d.quizCorrect))||Number(d.quizCorrect)<1||Number(d.quizCorrect)>options.length)throw Error("Проверь вопрос, секрет и номер правильного ответа");}d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl="";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
 let displayedResponseCardId=null;
 async function loadCards(){
  const q=query(collection(db,"cards"),where("ownerUid","==",user.uid));
@@ -245,8 +248,41 @@ function wirePhotoControls(p,d){const urls=photoList(d);if($("slidePhoto")){let 
  if($("puzzleGrid")){let n=0;$("puzzleGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.disabled)return;b.disabled=true;b.style.opacity="1";n++;$("puzzleStatus").textContent=`Открыто ${n} из 4 частей`;if(n===4){$("puzzleFull").classList.remove("hidden");$("puzzleStatus").textContent="Получилось! ❤️"}})}}
 function addMusic(p,d){if(!d.musicUrl)return;const btn=document.createElement("button");btn.textContent="▶ Включить музыку";btn.style.margin="8px";const audio=new Audio(d.musicUrl);audio.loop=true;audio.preload="none";btn.onclick=async()=>{try{if(audio.paused){await audio.play();btn.textContent="Ⅱ Выключить музыку"}else{audio.pause();btn.textContent="▶ Включить музыку"}}catch(e){toast("Не удалось включить музыку. Проверь прямую ссылку на аудиофайл.")}};p.append(btn)}
 function addCountdown(p,d){if(!d.countdownAt)return;const el=document.createElement("div");el.className="countdown";p.append(el);const update=()=>{const diff=new Date(d.countdownAt).getTime()-Date.now();if(diff<=0){el.textContent="Время нашей встречи наступило! ❤️";return}const days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000),secs=Math.floor(diff%60000/1000);el.textContent=`До встречи: ${days} дн. ${hours} ч. ${mins} мин. ${secs} сек.`};update();const timer=setInterval(()=>{if(!el.isConnected){clearInterval(timer);return}update()},1000)}
-function addSecret(p,d){if(!d.secretMessage)return;const box=document.createElement("div");box.className="secretBox";box.innerHTML=`<button id="secretReveal">У меня есть для тебя секрет 💌</button><p id="secretText" class="hidden">${esc(d.secretMessage)}</p>`;p.append(box);$("secretReveal").onclick=()=>{$("secretText").classList.remove("hidden");$("secretReveal").classList.add("hidden");if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false})}}
-function addQuiz(p,d){if(!d.quizQuestion)return;const opts=String(d.quizOptions||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,6);if(!opts.length)return;const box=document.createElement("div");box.className="secretBox";box.innerHTML=`<b>${esc(d.quizQuestion)}</b><div>${opts.map((x,i)=>`<button class="quizOpt" data-quiz="${i}">${esc(x)}</button>`).join("")}</div><p id="quizResult" class="muted"></p>`;p.append(box);box.querySelectorAll("[data-quiz]").forEach(b=>b.onclick=()=>{$("quizResult").textContent="Твой выбор: "+opts[Number(b.dataset.quiz)]+" ❤️";box.querySelectorAll("button").forEach(x=>x.disabled=true)})}
+function quizChoices(d){return String(d.quizOptions||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,6)}
+function lockedSecret(d){const n=Number(d.quizCorrect);return !!(d.secretMessage&&d.quizQuestion&&Number.isInteger(n)&&n>=1&&n<=quizChoices(d).length)}
+function revealSecret(p,d){
+ const message=document.createElement("p");
+ message.className="secret-open";
+ message.style.whiteSpace="pre-wrap";
+ message.textContent=d.secretMessage;
+ p.append(message);
+ if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false});
+}
+function addSecret(p,d){
+ if(!d.secretMessage||lockedSecret(d))return;
+ const box=document.createElement("div");box.className="secretBox";
+ const button=document.createElement("button");button.textContent="У меня есть для тебя секрет 💌";
+ button.onclick=()=>{button.remove();revealSecret(box,d)};
+ box.append(button);p.append(box);
+}
+function addQuiz(p,d){
+ if(!d.quizQuestion)return;
+ const opts=quizChoices(d);if(!opts.length)return;
+ const locked=lockedSecret(d),box=document.createElement("div");box.className="secretBox";
+ const title=document.createElement("b");title.textContent=d.quizQuestion;box.append(title);
+ const result=document.createElement("p");result.className="muted";result.setAttribute("aria-live","polite");
+ const buttons=opts.map((option,i)=>{
+  const button=document.createElement("button");button.className="quizOpt";button.textContent=option;
+  button.onclick=()=>{
+   if(locked&&i!==Number(d.quizCorrect)-1){result.textContent="Попробуй ещё раз ❤️";return}
+   result.textContent=locked?"Верно! 💌":"Твой выбор: "+option+" ❤️";
+   buttons.forEach(b=>b.disabled=true);
+   if(locked)revealSecret(box,d);
+  };
+  box.append(button);return button;
+ });
+ box.append(result);p.append(box);
+}
 function showPublic(d,cardId){
  $("loginPanel").classList.add("hidden");$("dashboard").classList.add("hidden");$("publicView").classList.remove("hidden");
  const p=$("publicPaper");applyTheme(d,p);const coverPhoto=photoMarkup(d,"cover");const coverTop=d.photoPosition==="top"?coverPhoto:"",coverMiddle=d.photoPosition==="middle"?coverPhoto:"",coverBottom=d.photoPosition==="bottom"?coverPhoto:"";
