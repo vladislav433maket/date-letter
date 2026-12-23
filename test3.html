@@ -61,6 +61,11 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 .paper[data-letter-template="confession"] .template-caption{font:italic 18px Georgia}
 .paper[data-letter-template="anniversary"] .template-caption{border-block:1px solid currentColor;padding:8px}
 .paper[data-letter-template="special"] .template-caption{font-weight:700;letter-spacing:.15em}
+.story-line{border-left:2px solid var(--accent);text-align:left;padding-left:16px;margin:18px 0}
+.story-moment{position:relative;margin:16px 0}
+.story-moment::before{content:"♥";position:absolute;left:-25px;color:var(--accent)}
+.story-moment img{max-width:100%;border-radius:12px}
+.story-entry{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -111,6 +116,10 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
    <label><input id="allowAlternative" type="checkbox" checked style="width:auto"> Разрешить предложить другую дату и время</label>
    <p class="muted">Предложение появится после согласия, перед выбором места.</p>
   </div>
+  <div class="featureBox"><h3>📖 История отношений</h3>
+   <p class="muted">Добавь важные моменты. Фото можно указать прямой ссылкой.</p>
+   <div id="storyEditor"></div><button id="addStory" type="button">＋ Добавить момент</button>
+  </div>
   <div class="featureBox"><h3>⏳ Обратный отсчёт</h3><label>Дата и время встречи</label><input id="countdownAt" type="datetime-local"><div class="muted">Если заполнить, получатель увидит отсчёт до встречи.</div></div>
   <div class="featureBox"><h3>🎨 Оформление и эффекты</h3><div class="grid"><div><label>Тема</label><select id="theme"><option value="romantic">Романтическая</option><option value="soft">Нежная</option><option value="minimal">Минималистичная</option><option value="night">Ночная</option><option value="custom">Свой цвет</option></select></div><div><label>Расположение главного фото</label><select id="photoPosition"><option value="top">Сверху</option><option value="middle">Внутри письма</option><option value="bottom">Внизу</option></select></div></div>
    <div class="checkgrid"><label><input id="heartsEffect" type="checkbox" checked style="width:auto"> Сердечки</label><label><input id="petalsEffect" type="checkbox" checked style="width:auto"> Лепестки роз</label><label><input id="starsEffect" type="checkbox" checked style="width:auto"> Мерцающие звёзды</label><label><input id="envelopeEffect" type="checkbox" checked style="width:auto"> Анимация конверта</label><label><input id="finalEffect" type="checkbox" checked style="width:auto"> Праздничный финал</label></div>
@@ -150,12 +159,12 @@ function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($
 
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);checks.forEach(k=>d[k]=$(k).checked);d.galleryUrls=splitUrls(d.galleryUrls);d.noEffects=$("noEffects").checked;return d}
-function fill(d){fields.forEach(k=>{let v=d[k]??"";if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
+function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);checks.forEach(k=>d[k]=$(k).checked);d.galleryUrls=splitUrls(d.galleryUrls);d.noEffects=$("noEffects").checked;d.story=readStory();return d}
+function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??"";if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
 function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",photoPosition:"top",heartsEffect:true,petalsEffect:true,starsEffect:true,envelopeEffect:true,finalEffect:true},...d});if(!id){$("templateId").value="date";applyLetterTemplate("date")}$("editor").classList.remove("hidden");$("editorHeading").textContent=id?"Редактирование открытки":"Новая открытка";$("shareArea").classList.toggle("hidden",!id);if(id)$("shareUrl").value=location.origin+location.pathname+"?card="+id}
 function hideEditor(){$("editor").classList.add("hidden")}
 async function uploadPhoto(){return ""}
-async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");if(!validImageUrl(d.mainPhotoUrl)||splitUrls(Array.isArray(d.galleryUrls)?d.galleryUrls.join("\n"):d.galleryUrls).some(x=>!validImageUrl(x)))throw Error("Проверь ссылки на фотографии: нужны http/https-ссылки");d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl="";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
+async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");if(!validImageUrl(d.mainPhotoUrl)||splitUrls(Array.isArray(d.galleryUrls)?d.galleryUrls.join("\n"):d.galleryUrls).some(x=>!validImageUrl(x)))throw Error("Проверь ссылки на фотографии: нужны http/https-ссылки");if(d.story.some(m=>m.photo&&!validImageUrl(m.photo)))throw Error("Проверь ссылки на фото истории");d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl="";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
 let displayedResponseCardId=null;
 async function loadCards(){
  const q=query(collection(db,"cards"),where("ownerUid","==",user.uid));
@@ -244,7 +253,7 @@ function showPublic(d,cardId){
  p.innerHTML=`${coverTop}<div class="muted">${esc(d.recipient)}</div>${coverMiddle}<div class="letter-envelope" id="letterEnvelope"><div class="letter-back" aria-hidden="true"></div><div class="letter-sheet" aria-hidden="true"></div><div class="letter-front" aria-hidden="true"></div><div class="letter-flap" aria-hidden="true"></div><button id="pubOpen" class="letter-seal" aria-label="Открыть письмо">♥</button></div><h2>${esc(d.seal||"Нажми на печать")}</h2>${coverBottom}`;
  addMusic(p,d);addCountdown(p,d);
  if((d.photoTiming||"immediately")==="immediately")wirePhotoControls(p,d);
- const openLetter=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`<div class="letter-content">${openTop}${templateCaption(d)}<div class="muted">${esc(d.intro)}</div>${openMiddle}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p></div>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);
+ const openLetter=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`<div class="letter-content">${openTop}${templateCaption(d)}<div class="muted">${esc(d.intro)}</div>${openMiddle}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p></div>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);addStory(p,d);
   $("pubYes").onclick=()=>beginMeeting(d,cardId,p);
   const noBtn=$("pubNo"),hint=$("noHint");let tries=0;if(d.noEffects!==false){noBtn.onclick=()=>{tries++;if(tries===1){hint.textContent="Ой… кажется, кнопка отказа немного сломалась 😂 Попробуй ещё раз!";noBtn.textContent="Не работает 😅"}else if(tries===2){hint.textContent="Она пытается убежать! 😂";noBtn.style.transform=`translate(${Math.random()*90-45}px, ${Math.random()*45-22}px)`;noBtn.style.transition="transform .25s ease"}else if(tries===3){hint.textContent="Кажется, вокруг кнопки появились сердечки ❤️💗💕";if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false});noBtn.textContent="Ладно, нажми ещё раз ❤️";noBtn.style.transform="translate(0,0)"}else{hint.textContent="Ответ принят ❤️";submitResponse(cardId,{answer:d.no},p,d)}}}else noBtn.onclick=()=>submitResponse(cardId,{answer:d.no},p,d);
  };
@@ -314,5 +323,34 @@ async function start(){
 }
 $("newBtn").onclick=()=>showEditor();$("saveBtn").onclick=saveCard;$("previewBtn").onclick=()=>{const d=getData();if(!validImageUrl(d.mainPhotoUrl)||splitUrls(d.galleryUrls).some(x=>!validImageUrl(x))){toast("Проверь ссылки на фотографии");return}const box=$("previewContent");const bg={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)",custom:d.bgColor};box.style.background=bg[d.theme]||bg.romantic;box.style.color=d.theme==="night"?"#fff":"#633e64";box.innerHTML=`<div class="paper">${photoMarkup(d,"cover")||"<div style='font-size:48px'>💌</div>"}<div class="muted">${esc(d.recipient)}</div><h2>${esc(d.seal)}</h2><p>${esc(d.intro)}</p><h2>${esc(d.question)}</h2><button>${esc(d.yes)}</button><button>${esc(d.no)}</button>${d.secretMessage?`<p>💝 Секретное послание настроено</p>`:""}</div>`;$("previewPanel").classList.remove("hidden");$("previewPanel").scrollIntoView({behavior:"smooth",block:"start"})};$("closePreview").onclick=()=>$("previewPanel").classList.add("hidden");$("cancelBtn").onclick=hideEditor;$("copyLink").onclick=async()=>{await navigator.clipboard.writeText($("shareUrl").value);toast("Ссылка скопирована")};$("mainPhotoUrl").addEventListener("input",updatePhotoPreview);$("galleryUrls").addEventListener("input",updatePhotoPreview);start();
 $("templateId").addEventListener("change",e=>applyLetterTemplate(e.target.value));
+
+function addStoryEntry(moment={}){
+ const row=document.createElement("div");
+ row.className="story-entry";
+ row.innerHTML='<label>Дата</label><input data-story="date" type="date"><label>Заголовок</label><input data-story="title"><label>Описание</label><textarea data-story="description" rows="3"></textarea><label>Ссылка на фото</label><input data-story="photo" type="url" placeholder="https://..."><button type="button" class="danger">Убрать момент</button>';
+ row.querySelectorAll("[data-story]").forEach(el=>el.value=moment[el.dataset.story]||"");
+ row.querySelector("button").onclick=()=>row.remove();
+ $("storyEditor").append(row);
+}
+function renderStoryEditor(story){
+ $("storyEditor").innerHTML="";
+ if(Array.isArray(story))story.forEach(m=>{if(m&&typeof m==="object")addStoryEntry(m)});
+}
+function readStory(){
+ return Array.from($("storyEditor").querySelectorAll(".story-entry")).map(row=>{
+  const m={};
+  row.querySelectorAll("[data-story]").forEach(el=>m[el.dataset.story]=el.value.trim());
+  return m;
+ }).filter(m=>Object.values(m).some(Boolean));
+}
+function addStory(p,d){
+ if(!Array.isArray(d.story)||!d.story.length)return;
+ const moments=d.story.filter(m=>m&&typeof m==="object").slice().sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));
+ if(!moments.length)return;
+ const section=document.createElement("section");
+ section.innerHTML='<h2>Наша история</h2><div class="story-line">'+moments.map(m=>'<article class="story-moment"><div class="muted">'+esc(m.date||"")+'</div><h3>'+esc(m.title||"")+'</h3><p style="white-space:pre-wrap">'+esc(m.description||"")+'</p>'+(m.photo&&validImageUrl(m.photo)?'<img loading="lazy" src="'+esc(m.photo)+'" alt="Фото момента">':"")+'</article>').join("")+'</div>';
+ p.append(section);
+}
+$("addStory").onclick=()=>addStoryEntry();
 </script>
 </body></html>
