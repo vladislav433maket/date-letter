@@ -105,6 +105,12 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
   <div class="featureBox"><h3>💝 Секретное послание и мини-игра</h3><label>Секретное послание</label><textarea id="secretMessage" rows="2" placeholder="Напиши что-то особенное..."></textarea><label>Вопрос мини-игры</label><input id="quizQuestion" placeholder="Например: Где будет наше первое свидание?"><label>Варианты ответов — по одному на строку</label><textarea id="quizOptions" rows="3" placeholder="В парке
 В кафе
 В кино"></textarea></div>
+  <div class="featureBox"><h3>📅 Предложение встречи</h3>
+   <label for="meetingDate">Предлагаемая дата</label><input id="meetingDate" type="date">
+   <label for="meetingTime">Предлагаемое время</label><input id="meetingTime" type="time">
+   <label><input id="allowAlternative" type="checkbox" checked style="width:auto"> Разрешить предложить другую дату и время</label>
+   <p class="muted">Предложение появится после согласия, перед выбором места.</p>
+  </div>
   <div class="featureBox"><h3>⏳ Обратный отсчёт</h3><label>Дата и время встречи</label><input id="countdownAt" type="datetime-local"><div class="muted">Если заполнить, получатель увидит отсчёт до встречи.</div></div>
   <div class="featureBox"><h3>🎨 Оформление и эффекты</h3><div class="grid"><div><label>Тема</label><select id="theme"><option value="romantic">Романтическая</option><option value="soft">Нежная</option><option value="minimal">Минималистичная</option><option value="night">Ночная</option><option value="custom">Свой цвет</option></select></div><div><label>Расположение главного фото</label><select id="photoPosition"><option value="top">Сверху</option><option value="middle">Внутри письма</option><option value="bottom">Внизу</option></select></div></div>
    <div class="checkgrid"><label><input id="heartsEffect" type="checkbox" checked style="width:auto"> Сердечки</label><label><input id="petalsEffect" type="checkbox" checked style="width:auto"> Лепестки роз</label><label><input id="starsEffect" type="checkbox" checked style="width:auto"> Мерцающие звёзды</label><label><input id="envelopeEffect" type="checkbox" checked style="width:auto"> Анимация конверта</label><label><input id="finalEffect" type="checkbox" checked style="width:auto"> Праздничный финал</label></div>
@@ -136,8 +142,8 @@ const firebaseConfig = {
 };
 const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
 const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
-const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","countdownAt","theme","photoPosition"];
-const checks=["noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
+const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","countdownAt","meetingDate","meetingTime","theme","photoPosition"];
+const checks=["allowAlternative","noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
 function splitUrls(v){return String(v||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,12)}
 function validImageUrl(v){if(!v)return true;try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:"}catch{return false}}
 function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($("galleryUrls").value)].filter(Boolean);$("photoPreview").innerHTML=urls.map(u=>`<img src="${esc(u)}" alt="Предпросмотр" onerror="this.style.opacity='.25'">`).join("")}
@@ -239,7 +245,7 @@ function showPublic(d,cardId){
  addMusic(p,d);addCountdown(p,d);
  if((d.photoTiming||"immediately")==="immediately")wirePhotoControls(p,d);
  const openLetter=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`<div class="letter-content">${openTop}${templateCaption(d)}<div class="muted">${esc(d.intro)}</div>${openMiddle}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p></div>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);
-  $("pubYes").onclick=()=>{if(letterTemplates[d.templateId]?.direct){submitResponse(cardId,{answer:d.yes},p,d);return}p.innerHTML=`${photoMarkup(d,"yes")}<h2>${esc(d.placeQuestion)}</h2>${[d.place1,d.place2,d.place3,d.place4].filter(Boolean).map((x,i)=>`<button class="placeChoice" data-place="${i}">${esc(x)}</button>`).join("")}`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);p.querySelectorAll(".placeChoice").forEach(b=>b.onclick=()=>choosePlace(b.dataset.place,d.yes,d,cardId,p))};
+  $("pubYes").onclick=()=>beginMeeting(d,cardId,p);
   const noBtn=$("pubNo"),hint=$("noHint");let tries=0;if(d.noEffects!==false){noBtn.onclick=()=>{tries++;if(tries===1){hint.textContent="Ой… кажется, кнопка отказа немного сломалась 😂 Попробуй ещё раз!";noBtn.textContent="Не работает 😅"}else if(tries===2){hint.textContent="Она пытается убежать! 😂";noBtn.style.transform=`translate(${Math.random()*90-45}px, ${Math.random()*45-22}px)`;noBtn.style.transition="transform .25s ease"}else if(tries===3){hint.textContent="Кажется, вокруг кнопки появились сердечки ❤️💗💕";if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false});noBtn.textContent="Ладно, нажми ещё раз ❤️";noBtn.style.transform="translate(0,0)"}else{hint.textContent="Ответ принят ❤️";submitResponse(cardId,{answer:d.no},p,d)}}}else noBtn.onclick=()=>submitResponse(cardId,{answer:d.no},p,d);
  };
  $("pubOpen").onclick=()=>{
@@ -251,6 +257,41 @@ function showPublic(d,cardId){
   $("letterEnvelope").classList.add("opening");
   setTimeout(openLetter,850);
  };
+}
+function formatMeetingDate(date,time){
+ const parts=String(date||"").split("-").map(Number);
+ if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return "";
+ const value=new Date(parts[0],parts[1]-1,parts[2]);
+ return value.toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})+(time?" в "+time:"");
+}
+function beginMeeting(d,cardId,p){
+ if(!d.meetingDate){showMeetingPlaces(d,cardId,p);return}
+ p.innerHTML=`<h2>Предлагаю встретиться</h2><p>${esc(formatMeetingDate(d.meetingDate,d.meetingTime))}</p><button id="acceptDate">Мне подходит</button>${d.allowAlternative!==false?'<button id="otherDate">Предложить другое время</button>':""}`;
+ applyTheme(d,p);
+ $("acceptDate").onclick=()=>showMeetingPlaces(d,cardId,p,{date:d.meetingDate,time:d.meetingTime||""});
+ if($("otherDate"))$("otherDate").onclick=()=>{
+  p.innerHTML='<h2>Когда тебе удобно?</h2><label for="altDate">Дата</label><input id="altDate" type="date"><label for="altTime">Время</label><input id="altTime" type="time"><button id="acceptAlternative">Продолжить</button>';
+  applyTheme(d,p);
+  $("altDate").value=d.meetingDate;
+  $("altTime").value=d.meetingTime||"";
+  $("acceptAlternative").onclick=()=>{
+   const date=$("altDate").value,time=$("altTime").value;
+   if(!date||!time){toast("Выбери дату и время");return}
+   showMeetingPlaces(d,cardId,p,{date,time});
+  };
+ };
+}
+function showMeetingPlaces(d,cardId,p,meeting=null){
+ if(letterTemplates[d.templateId]?.direct){submitResponse(cardId,{answer:d.yes,...(meeting||{})},p,d);return}
+ const places=[1,2,3,4].filter(i=>d["place"+i]);
+ p.innerHTML=`<h2>${esc(d.placeQuestion)}</h2>${places.map(i=>`<button class="placeChoice" data-place="${i}">${esc(d["place"+i])}</button>`).join("")}`;
+ applyTheme(d,p);
+ p.querySelectorAll(".placeChoice").forEach(b=>b.onclick=()=>{
+  const place=d["place"+b.dataset.place];
+  if(meeting){submitResponse(cardId,{answer:d.yes,place,...meeting},p,d);return}
+  if(d.allowAlternative===false){submitResponse(cardId,{answer:d.yes,place},p,d);return}
+  choosePlace(Number(b.dataset.place)-1,d.yes,d,cardId,p);
+ });
 }
 function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.innerHTML=`<h2>Когда тебе удобно?</h2><label>Дата</label><input id="pubDate" type="date"><label>Время</label><input id="pubTime" type="time" value="18:00"><p>Место: ${esc(place)}</p><button id="pubFinish">Отправить ответ</button>`;applyTheme(d,p);$("pubFinish").onclick=()=>{if(!$("pubDate").value){toast("Выбери дату");return}submitResponse(cardId,{answer,place,date:$("pubDate").value,time:$("pubTime").value},p,d)}}
 async function submitResponse(cardId,data,p,d={}){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML=`<h2>${esc(d.finalTitle||"Спасибо! ❤️")}</h2><p>${esc(d.finalText||"Твой ответ отправлен.")}</p>`;applyTheme(d,p);if(d.finalEffect!==false)particles({...d,petalsEffect:true,heartsEffect:true,starsEffect:true});}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
