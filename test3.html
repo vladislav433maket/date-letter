@@ -69,6 +69,17 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 .secret-open{animation:secretReveal .7s ease both}
 @keyframes secretReveal{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.secret-open{animation:none}}
+.paper[data-font="serif"]{font-family:Georgia,serif}
+.paper[data-font="hand"]{font-family:"Segoe Print","Comic Sans MS",cursive}
+.paper[data-font="modern"]{font-family:"Segoe UI",Arial,sans-serif;letter-spacing:.02em}
+.paper[data-font="serif"] h2,.paper[data-font="hand"] h2,.paper[data-font="modern"] h2{font-family:inherit}
+.paper[data-layout="compact"]{padding:14px;min-height:0}
+.paper[data-layout="wide"]{max-width:650px;padding:30px}
+.paper[data-decor="hearts"]::before,.paper[data-decor="stars"]::before{display:block;margin-bottom:12px;color:var(--accent);letter-spacing:.4em}
+.paper[data-decor="hearts"]::before{content:"♥ ♥ ♥"}
+.paper[data-decor="stars"]::before{content:"✦ ✧ ✦"}
+.paper[data-decor="frame"]{outline:2px solid var(--accent);outline-offset:-8px}
+@media(max-width:600px){.paper[data-layout="wide"]{padding:18px}}
 </style>
 </head>
 <body>
@@ -126,7 +137,12 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
    <div id="storyEditor"></div><button id="addStory" type="button">＋ Добавить момент</button>
   </div>
   <div class="featureBox"><h3>⏳ Обратный отсчёт</h3><label>Дата и время встречи</label><input id="countdownAt" type="datetime-local"><div class="muted">Если заполнить, получатель увидит отсчёт до встречи.</div></div>
-  <div class="featureBox"><h3>🎨 Оформление и эффекты</h3><div class="grid"><div><label>Тема</label><select id="theme"><option value="romantic">Романтическая</option><option value="soft">Нежная</option><option value="minimal">Минималистичная</option><option value="night">Ночная</option><option value="custom">Свой цвет</option></select></div><div><label>Расположение главного фото</label><select id="photoPosition"><option value="top">Сверху</option><option value="middle">Внутри письма</option><option value="bottom">Внизу</option></select></div></div>
+  <div class="featureBox"><h3>🎨 Оформление и эффекты</h3>
+  <div class="grid">
+   <div><label for="letterFont">Шрифт письма</label><select id="letterFont"><option value="default">Обычный</option><option value="serif">Классический</option><option value="hand">Рукописный</option><option value="modern">Современный</option></select></div>
+   <div><label for="letterLayout">Компоновка</label><select id="letterLayout"><option value="classic">Классическая</option><option value="compact">Компактная</option><option value="wide">Широкая</option></select></div>
+   <div><label for="letterDecor">Декор</label><select id="letterDecor"><option value="none">Без декора</option><option value="hearts">Сердечки</option><option value="stars">Звёзды</option><option value="frame">Рамка</option></select></div>
+  </div><div class="grid"><div><label>Тема</label><select id="theme"><option value="romantic">Романтическая</option><option value="soft">Нежная</option><option value="minimal">Минималистичная</option><option value="night">Ночная</option><option value="custom">Свой цвет</option></select></div><div><label>Расположение главного фото</label><select id="photoPosition"><option value="top">Сверху</option><option value="middle">Внутри письма</option><option value="bottom">Внизу</option></select></div></div>
    <div class="checkgrid"><label><input id="heartsEffect" type="checkbox" checked style="width:auto"> Сердечки</label><label><input id="petalsEffect" type="checkbox" checked style="width:auto"> Лепестки роз</label><label><input id="starsEffect" type="checkbox" checked style="width:auto"> Мерцающие звёзды</label><label><input id="envelopeEffect" type="checkbox" checked style="width:auto"> Анимация конверта</label><label><input id="finalEffect" type="checkbox" checked style="width:auto"> Праздничный финал</label></div>
   </div>
   <div class="row" style="margin-top:14px"><button id="saveBtn" class="primary">Сохранить открытку</button><button id="previewBtn">Предпросмотр</button><button id="cancelBtn">Закрыть</button></div>
@@ -156,7 +172,7 @@ const firebaseConfig = {
 };
 const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
 const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
-const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","quizCorrect","countdownAt","meetingDate","meetingTime","theme","photoPosition"];
+const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","quizCorrect","countdownAt","meetingDate","meetingTime","theme","photoPosition","letterFont","letterLayout","letterDecor"];
 const checks=["enableMaybe","enableCustom","allowAlternative","noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
 function splitUrls(v){return String(v||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,12)}
 function validImageUrl(v){if(!v)return true;try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:"}catch{return false}}
@@ -165,7 +181,7 @@ function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);checks.forEach(k=>d[k]=$(k).checked);d.galleryUrls=splitUrls(d.galleryUrls);d.noEffects=$("noEffects").checked;d.story=readStory();return d}
-function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??"";if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=(k==="enableMaybe"||k==="enableCustom")?d[k]===true:d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
+function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??({letterFont:"default",letterLayout:"classic",letterDecor:"none"}[k]||"");if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=(k==="enableMaybe"||k==="enableCustom")?d[k]===true:d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
 function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",photoPosition:"top",heartsEffect:true,petalsEffect:true,starsEffect:true,envelopeEffect:true,finalEffect:true},...d});if(!id){$("templateId").value="date";applyLetterTemplate("date")}$("editor").classList.remove("hidden");$("editorHeading").textContent=id?"Редактирование открытки":"Новая открытка";$("shareArea").classList.toggle("hidden",!id);if(id)$("shareUrl").value=location.origin+location.pathname+"?card="+id}
 function hideEditor(){$("editor").classList.add("hidden")}
 async function uploadPhoto(){return ""}
@@ -221,6 +237,9 @@ function applyLetterTemplate(id){
  updatePhotoPreview();
 }
 function applyTheme(d,p){
+ p.dataset.font=["serif","hand","modern"].includes(d.letterFont)?d.letterFont:"default";
+ p.dataset.layout=["compact","wide"].includes(d.letterLayout)?d.letterLayout:"classic";
+ p.dataset.decor=["hearts","stars","frame"].includes(d.letterDecor)?d.letterDecor:"none"; 
  if(letterTemplates[d.templateId])p.dataset.letterTemplate=d.templateId;
  else delete p.dataset.letterTemplate;const themes={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)"};p.style.background=d.theme==="custom"?(d.bgColor||"#f5ddec"):(themes[d.theme]||themes.romantic);p.style.color=d.theme==="night"?"#fff":"#633e64";p.style.setProperty("--accent",d.buttonColor||"#a77bd5");p.querySelectorAll("button").forEach(b=>{b.style.borderColor=d.buttonColor||"#a77bd5"})}
 function particles(d){if(!d.heartsEffect&&!d.petalsEffect&&!d.starsEffect)return;const symbols=[...(d.heartsEffect?["❤️","💕","💗"]:[]),...(d.petalsEffect?["🌸","🌹","🌷"]:[]),...(d.starsEffect?["✨","⭐"]:[])];for(let i=0;i<18;i++){const e=document.createElement("div");e.className="particle";e.textContent=symbols[i%symbols.length];e.style.left=Math.random()*100+"vw";e.style.animationDelay=(Math.random()*2)+"s";document.body.append(e);setTimeout(()=>e.remove(),7500)}}
@@ -369,7 +388,7 @@ async function start(){
   onAuthStateChanged(auth,async u=>{user=u;$("loginPanel").classList.toggle("hidden",!!u);$("dashboard").classList.toggle("hidden",!u);$("loginBtn").classList.toggle("hidden",!!u);$("logoutBtn").classList.toggle("hidden",!u);if(u){try{await loadCards()}catch(e){toast("Не удалось загрузить открытки: "+e.message)}}});
  }catch(e){$("loginPanel").classList.remove("hidden");toast("Ошибка запуска сайта: "+(e.message||e))}
 }
-$("newBtn").onclick=()=>showEditor();$("saveBtn").onclick=saveCard;$("previewBtn").onclick=()=>{const d=getData();if(!validImageUrl(d.mainPhotoUrl)||splitUrls(d.galleryUrls).some(x=>!validImageUrl(x))){toast("Проверь ссылки на фотографии");return}const box=$("previewContent");const bg={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)",custom:d.bgColor};box.style.background=bg[d.theme]||bg.romantic;box.style.color=d.theme==="night"?"#fff":"#633e64";box.innerHTML=`<div class="paper">${photoMarkup(d,"cover")||"<div style='font-size:48px'>💌</div>"}<div class="muted">${esc(d.recipient)}</div><h2>${esc(d.seal)}</h2><p>${esc(d.intro)}</p><h2>${esc(d.question)}</h2><button>${esc(d.yes)}</button><button>${esc(d.no)}</button>${d.secretMessage?`<p>💝 Секретное послание настроено</p>`:""}</div>`;$("previewPanel").classList.remove("hidden");$("previewPanel").scrollIntoView({behavior:"smooth",block:"start"})};$("closePreview").onclick=()=>$("previewPanel").classList.add("hidden");$("cancelBtn").onclick=hideEditor;$("copyLink").onclick=async()=>{await navigator.clipboard.writeText($("shareUrl").value);toast("Ссылка скопирована")};$("mainPhotoUrl").addEventListener("input",updatePhotoPreview);$("galleryUrls").addEventListener("input",updatePhotoPreview);start();
+$("newBtn").onclick=()=>showEditor();$("saveBtn").onclick=saveCard;$("previewBtn").onclick=()=>{const d=getData();if(!validImageUrl(d.mainPhotoUrl)||splitUrls(d.galleryUrls).some(x=>!validImageUrl(x))){toast("Проверь ссылки на фотографии");return}const box=$("previewContent");const bg={romantic:"linear-gradient(145deg,#f9dce9,#f5e9ff)",soft:"linear-gradient(145deg,#fff1e6,#fce4ec)",minimal:"linear-gradient(145deg,#f4f4f4,#e9edf2)",night:"linear-gradient(145deg,#28213e,#59436f)",custom:d.bgColor};box.style.background=bg[d.theme]||bg.romantic;box.style.color=d.theme==="night"?"#fff":"#633e64";box.innerHTML=`<div class="paper">${photoMarkup(d,"cover")||"<div style='font-size:48px'>💌</div>"}<div class="muted">${esc(d.recipient)}</div><h2>${esc(d.seal)}</h2><p>${esc(d.intro)}</p><h2>${esc(d.question)}</h2><button>${esc(d.yes)}</button><button>${esc(d.no)}</button>${d.secretMessage?`<p>💝 Секретное послание настроено</p>`:""}</div>`;applyTheme(d,box.querySelector(".paper"));$("previewPanel").classList.remove("hidden");$("previewPanel").scrollIntoView({behavior:"smooth",block:"start"})};$("closePreview").onclick=()=>$("previewPanel").classList.add("hidden");$("cancelBtn").onclick=hideEditor;$("copyLink").onclick=async()=>{await navigator.clipboard.writeText($("shareUrl").value);toast("Ссылка скопирована")};$("mainPhotoUrl").addEventListener("input",updatePhotoPreview);$("galleryUrls").addEventListener("input",updatePhotoPreview);start();
 $("templateId").addEventListener("change",e=>applyLetterTemplate(e.target.value));
 
 function addStoryEntry(moment={}){
