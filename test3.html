@@ -91,6 +91,8 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
    <div><label>Главный вопрос</label><input id="question" value="Пойдёшь со мной на свидание?"></div>
    <div><label>Ответ «Да»</label><input id="yes" value="Да, с удовольствием"></div>
    <div><label>Ответ «Нет»</label><input id="no" value="Нет"></div>
+   <div><label><input id="enableMaybe" type="checkbox" style="width:auto"> Разрешить «Я подумаю»</label></div>
+   <div><label><input id="enableCustom" type="checkbox" style="width:auto"> Разрешить свой ответ</label></div>
    <div><label><input id="noEffects" type="checkbox" checked style="width:auto;margin-right:8px">Включить шуточные эффекты для кнопки «Нет»</label><div class="muted">Можно отключить для каждой открытки отдельно.</div></div>
    <div><label>Вопрос о месте</label><input id="placeQuestion" value="Куда отправимся?"></div>
    <div><label>Место 1</label><input id="place1" value="Ужин в уютном ресторане"></div>
@@ -155,7 +157,7 @@ const firebaseConfig = {
 const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
 const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
 const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","quizCorrect","countdownAt","meetingDate","meetingTime","theme","photoPosition"];
-const checks=["allowAlternative","noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
+const checks=["enableMaybe","enableCustom","allowAlternative","noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
 function splitUrls(v){return String(v||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,12)}
 function validImageUrl(v){if(!v)return true;try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:"}catch{return false}}
 function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($("galleryUrls").value)].filter(Boolean);$("photoPreview").innerHTML=urls.map(u=>`<img src="${esc(u)}" alt="Предпросмотр" onerror="this.style.opacity='.25'">`).join("")}
@@ -163,7 +165,7 @@ function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);checks.forEach(k=>d[k]=$(k).checked);d.galleryUrls=splitUrls(d.galleryUrls);d.noEffects=$("noEffects").checked;d.story=readStory();return d}
-function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??"";if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
+function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??"";if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=(k==="enableMaybe"||k==="enableCustom")?d[k]===true:d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
 function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",photoPosition:"top",heartsEffect:true,petalsEffect:true,starsEffect:true,envelopeEffect:true,finalEffect:true},...d});if(!id){$("templateId").value="date";applyLetterTemplate("date")}$("editor").classList.remove("hidden");$("editorHeading").textContent=id?"Редактирование открытки":"Новая открытка";$("shareArea").classList.toggle("hidden",!id);if(id)$("shareUrl").value=location.origin+location.pathname+"?card="+id}
 function hideEditor(){$("editor").classList.add("hidden")}
 async function uploadPhoto(){return ""}
@@ -289,7 +291,7 @@ function showPublic(d,cardId){
  p.innerHTML=`${coverTop}<div class="muted">${esc(d.recipient)}</div>${coverMiddle}<div class="letter-envelope" id="letterEnvelope"><div class="letter-back" aria-hidden="true"></div><div class="letter-sheet" aria-hidden="true"></div><div class="letter-front" aria-hidden="true"></div><div class="letter-flap" aria-hidden="true"></div><button id="pubOpen" class="letter-seal" aria-label="Открыть письмо">♥</button></div><h2>${esc(d.seal||"Нажми на печать")}</h2>${coverBottom}`;
  addMusic(p,d);addCountdown(p,d);
  if((d.photoTiming||"immediately")==="immediately")wirePhotoControls(p,d);
- const openLetter=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`<div class="letter-content">${openTop}${templateCaption(d)}<div class="muted">${esc(d.intro)}</div>${openMiddle}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p></div>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);addStory(p,d);
+ const openLetter=()=>{if(d.heartsEffect||d.petalsEffect||d.starsEffect)particles(d);const openPhoto=photoMarkup(d,"after"),openTop=d.photoPosition==="top"?openPhoto:"",openMiddle=d.photoPosition==="middle"?openPhoto:"",openBottom=d.photoPosition==="bottom"?openPhoto:"";p.innerHTML=`<div class="letter-content">${openTop}${templateCaption(d)}<div class="muted">${esc(d.intro)}</div>${openMiddle}<h2>${esc(d.question)}</h2><button id="pubYes">${esc(d.yes)}</button><button id="pubNo">${esc(d.no)}</button>${openBottom}<p id="noHint" class="muted" aria-live="polite"></p></div>`;applyTheme(d,p);wirePhotoControls(p,d);addMusic(p,d);addCountdown(p,d);addSecret(p,d);addQuiz(p,d);addStory(p,d);addAlternativeButtons(p,d,cardId);
   $("pubYes").onclick=()=>beginMeeting(d,cardId,p);
   const noBtn=$("pubNo"),hint=$("noHint");let tries=0;if(d.noEffects!==false){noBtn.onclick=()=>{tries++;if(tries===1){hint.textContent="Ой… кажется, кнопка отказа немного сломалась 😂 Попробуй ещё раз!";noBtn.textContent="Не работает 😅"}else if(tries===2){hint.textContent="Она пытается убежать! 😂";noBtn.style.transform=`translate(${Math.random()*90-45}px, ${Math.random()*45-22}px)`;noBtn.style.transition="transform .25s ease"}else if(tries===3){hint.textContent="Кажется, вокруг кнопки появились сердечки ❤️💗💕";if(d.heartsEffect)particles({...d,petalsEffect:false,starsEffect:false});noBtn.textContent="Ладно, нажми ещё раз ❤️";noBtn.style.transform="translate(0,0)"}else{hint.textContent="Ответ принят ❤️";submitResponse(cardId,{answer:d.no},p,d)}}}else noBtn.onclick=()=>submitResponse(cardId,{answer:d.no},p,d);
  };
@@ -388,5 +390,32 @@ function addStory(p,d){
  p.append(section);
 }
 $("addStory").onclick=()=>addStoryEntry();
+function addAlternativeButtons(p,d,cardId){
+ if(!d.enableMaybe&&!d.enableCustom)return;
+ const box=document.createElement("div");box.className="secretBox";
+ if(d.enableMaybe){
+  const maybe=document.createElement("button");maybe.textContent="Я подумаю";
+  maybe.onclick=()=>submitResponse(cardId,{answer:"Я подумаю"},p,d);
+  box.append(maybe);
+ }
+ if(d.enableCustom){
+  const custom=document.createElement("button");custom.textContent="Свой ответ";
+  custom.onclick=()=>{
+   box.innerHTML="";
+   const label=document.createElement("label");label.textContent="Напиши свой ответ";
+   const input=document.createElement("textarea");input.rows=3;input.maxLength=500;label.append(input);
+   const send=document.createElement("button");send.textContent="Отправить ответ";
+   send.onclick=()=>{
+    const answer=input.value.trim();
+    if(!answer){toast("Напиши ответ");return}
+    send.disabled=true;
+    submitResponse(cardId,{answer},p,d).finally(()=>send.disabled=false);
+   };
+   box.append(label,send);input.focus();
+  };
+  box.append(custom);
+ }
+ p.append(box);
+}
 </script>
 </body></html>
