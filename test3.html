@@ -80,6 +80,10 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
 .paper[data-decor="stars"]::before{content:"✦ ✧ ✦"}
 .paper[data-decor="frame"]{outline:2px solid var(--accent);outline-offset:-8px}
 @media(max-width:600px){.paper[data-layout="wide"]{padding:18px}}
+.firework-layer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:40}
+.firework-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--spark);box-shadow:0 0 9px var(--spark);animation:fireworkBurst 1.35s ease-out both}
+@keyframes fireworkBurst{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}}
+@media(prefers-reduced-motion:reduce){.firework-layer{display:none}}
 </style>
 </head>
 <body>
@@ -143,7 +147,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
    <div><label for="letterLayout">Компоновка</label><select id="letterLayout"><option value="classic">Классическая</option><option value="compact">Компактная</option><option value="wide">Широкая</option></select></div>
    <div><label for="letterDecor">Декор</label><select id="letterDecor"><option value="none">Без декора</option><option value="hearts">Сердечки</option><option value="stars">Звёзды</option><option value="frame">Рамка</option></select></div>
   </div><div class="grid"><div><label>Тема</label><select id="theme"><option value="romantic">Романтическая</option><option value="soft">Нежная</option><option value="minimal">Минималистичная</option><option value="night">Ночная</option><option value="custom">Свой цвет</option></select></div><div><label>Расположение главного фото</label><select id="photoPosition"><option value="top">Сверху</option><option value="middle">Внутри письма</option><option value="bottom">Внизу</option></select></div></div>
-   <div class="checkgrid"><label><input id="heartsEffect" type="checkbox" checked style="width:auto"> Сердечки</label><label><input id="petalsEffect" type="checkbox" checked style="width:auto"> Лепестки роз</label><label><input id="starsEffect" type="checkbox" checked style="width:auto"> Мерцающие звёзды</label><label><input id="envelopeEffect" type="checkbox" checked style="width:auto"> Анимация конверта</label><label><input id="finalEffect" type="checkbox" checked style="width:auto"> Праздничный финал</label></div>
+   <div class="checkgrid"><label><input id="heartsEffect" type="checkbox" checked style="width:auto"> Сердечки</label><label><input id="petalsEffect" type="checkbox" checked style="width:auto"> Лепестки роз</label><label><input id="starsEffect" type="checkbox" checked style="width:auto"> Мерцающие звёзды</label><label><input id="envelopeEffect" type="checkbox" checked style="width:auto"> Анимация конверта</label><label><input id="fireworksEffect" type="checkbox" style="width:auto"> 🎆 Фейерверки в финале</label><label><input id="finalEffect" type="checkbox" checked style="width:auto"> Праздничный финал</label></div>
   </div>
   <div class="row" style="margin-top:14px"><button id="saveBtn" class="primary">Сохранить открытку</button><button id="previewBtn">Предпросмотр</button><button id="cancelBtn">Закрыть</button></div>
   <div id="shareArea" class="hidden" style="margin-top:14px"><b>Публичная ссылка</b><p class="muted">Отправь эту ссылку получателю. Она не требует Google-входа.</p><div class="row"><input id="shareUrl" readonly><button id="copyLink">Копировать</button></div></div>
@@ -173,7 +177,7 @@ const firebaseConfig = {
 const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
 const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
 const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","quizCorrect","countdownAt","meetingDate","meetingTime","theme","photoPosition","letterFont","letterLayout","letterDecor"];
-const checks=["enableMaybe","enableCustom","allowAlternative","noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
+const checks=["fireworksEffect","enableMaybe","enableCustom","allowAlternative","noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
 function splitUrls(v){return String(v||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,12)}
 function validImageUrl(v){if(!v)return true;try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:"}catch{return false}}
 function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($("galleryUrls").value)].filter(Boolean);$("photoPreview").innerHTML=urls.map(u=>`<img src="${esc(u)}" alt="Предпросмотр" onerror="this.style.opacity='.25'">`).join("")}
@@ -181,7 +185,7 @@ function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);checks.forEach(k=>d[k]=$(k).checked);d.galleryUrls=splitUrls(d.galleryUrls);d.noEffects=$("noEffects").checked;d.story=readStory();return d}
-function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??({letterFont:"default",letterLayout:"classic",letterDecor:"none"}[k]||"");if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=(k==="enableMaybe"||k==="enableCustom")?d[k]===true:d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
+function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??({letterFont:"default",letterLayout:"classic",letterDecor:"none"}[k]||"");if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=(k==="enableMaybe"||k==="enableCustom"||k==="fireworksEffect")?d[k]===true:d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
 function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",photoPosition:"top",heartsEffect:true,petalsEffect:true,starsEffect:true,envelopeEffect:true,finalEffect:true},...d});if(!id){$("templateId").value="date";applyLetterTemplate("date")}$("editor").classList.remove("hidden");$("editorHeading").textContent=id?"Редактирование открытки":"Новая открытка";$("shareArea").classList.toggle("hidden",!id);if(id)$("shareUrl").value=location.origin+location.pathname+"?card="+id}
 function hideEditor(){$("editor").classList.add("hidden")}
 async function uploadPhoto(){return ""}
@@ -370,7 +374,7 @@ function showMeetingPlaces(d,cardId,p,meeting=null){
  });
 }
 function choosePlace(i,answer,d,cardId,p){let place=d["place"+(Number(i)+1)];p.innerHTML=`<h2>Когда тебе удобно?</h2><label>Дата</label><input id="pubDate" type="date"><label>Время</label><input id="pubTime" type="time" value="18:00"><p>Место: ${esc(place)}</p><button id="pubFinish">Отправить ответ</button>`;applyTheme(d,p);showAcceptedPhotos(p,d);$("pubFinish").onclick=()=>{if(!$("pubDate").value){toast("Выбери дату");return}submitResponse(cardId,{answer,place,date:$("pubDate").value,time:$("pubTime").value},p,d)}}
-async function submitResponse(cardId,data,p,d={}){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML=`<h2>${esc(d.finalTitle||"Спасибо! ❤️")}</h2><p>${esc(d.finalText||"Твой ответ отправлен.")}</p>`;applyTheme(d,p);showAcceptedPhotos(p,d);if(d.finalEffect!==false)particles({...d,petalsEffect:true,heartsEffect:true,starsEffect:true});}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
+async function submitResponse(cardId,data,p,d={}){try{await addDoc(collection(db,"responses"),{...data,cardId,createdAt:serverTimestamp()});p.innerHTML=`<h2>${esc(d.finalTitle||"Спасибо! ❤️")}</h2><p>${esc(d.finalText||"Твой ответ отправлен.")}</p>`;applyTheme(d,p);showAcceptedPhotos(p,d);if(d.fireworksEffect)launchFireworks();if(d.finalEffect!==false)particles({...d,petalsEffect:true,heartsEffect:true,starsEffect:true});}catch(e){toast("Не удалось отправить ответ: "+e.message)}}
 async function start(){
  if(!configured){$("configNotice").classList.remove("hidden");$("loginBtn").disabled=true;$("loginBtn2").disabled=true;return}
  try{
@@ -445,6 +449,24 @@ function addAlternativeButtons(p,d,cardId){
   box.append(custom);
  }
  p.append(box);
+}
+function launchFireworks(){
+ if(typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const layer=document.createElement("div");layer.className="firework-layer";layer.setAttribute("aria-hidden","true");document.body.append(layer);
+ const colors=["#ff78ac","#ffc45e","#a58aff","#69d9ff","#fff0ad"];
+ for(let burst=0;burst<4;burst++){
+  const x=15+Math.random()*70,y=15+Math.random()*45;
+  const color=colors[burst%colors.length];
+  for(let i=0;i<24;i++){
+   const spark=document.createElement("i"),angle=i*Math.PI*2/24,r=55+Math.random()*85;
+   spark.className="firework-spark";spark.style.left=x+"%";spark.style.top=y+"%";
+   spark.style.setProperty("--spark",color);
+   spark.style.setProperty("--dx",Math.cos(angle)*r+"px");
+   spark.style.setProperty("--dy",Math.sin(angle)*r+35+"px");
+   spark.style.animationDelay=burst*.32+"s";layer.append(spark);
+  }
+ }
+ setTimeout(()=>layer.remove(),2600);
 }
 </script>
 </body></html>
