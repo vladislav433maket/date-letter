@@ -126,7 +126,10 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
    <div class="grid"><div><label>Оформление фотографий</label><select id="photoStyle"><option value="polaroid">Полароид</option><option value="album">Фотоальбом</option><option value="slideshow">Слайд-шоу</option><option value="puzzle">Пазл</option><option value="scratch">Секретное фото</option><option value="heart">Коллаж-сердце</option><option value="floating">Парящие фотографии</option><option value="film">Киноплёнка</option><option value="plain">Обычная галерея</option></select></div>
    <div><label>Когда показывать фото</label><select id="photoTiming"><option value="immediately">Сразу при открытии ссылки</option><option value="after">После открытия конверта</option><option value="yes">После нажатия «Да»</option></select></div></div>
   </div>
-  <div class="featureBox"><h3>🎵 Музыка</h3><label>Прямая ссылка на аудиофайл (MP3/OGG)</label><input id="musicUrl" type="url" placeholder="https://...mp3"><div class="muted">Получатель сам нажмёт кнопку включения — браузеры могут блокировать автоматический запуск.</div></div>
+  <div class="featureBox"><h3>🎵 Музыка</h3><label for="musicPreset">Музыкальная библиотека</label>
+   <select id="musicPreset"><option value="custom">Своя ссылка или без музыки</option><option value="piano">Романтическое пианино</option><option value="gentle">Нежная мелодия</option><option value="ambient">Атмосферная музыка</option></select>
+   <button id="musicPreviewBtn" type="button">▶ Прослушать</button>
+   <label>Своя прямая ссылка на аудиофайл (MP3/OGG)</label><input id="musicUrl" type="url" placeholder="https://...mp3"><div class="muted">Получатель сам нажмёт кнопку включения — браузеры могут блокировать автоматический запуск.</div></div>
   <div class="featureBox"><h3>💝 Секретное послание и мини-игра</h3><label>Секретное послание</label><textarea id="secretMessage" rows="2" placeholder="Напиши что-то особенное..."></textarea><label>Вопрос мини-игры</label><input id="quizQuestion" placeholder="Например: Где будет наше первое свидание?"><label>Варианты ответов — по одному на строку</label><textarea id="quizOptions" rows="3" placeholder="В парке
 В кафе
 В кино"></textarea><label for="quizCorrect">Номер правильного ответа</label><input id="quizCorrect" type="number" min="1" max="6" placeholder="Например, 2"><p class="muted">Укажи номер строки от 1 до 6, чтобы открыть секрет после верного ответа. Оставь пустым для обычной викторины.</p></div>
@@ -176,7 +179,7 @@ const firebaseConfig = {
 };
 const configured=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
 const $=id=>document.getElementById(id);let app,auth,db,user=null,editingId=null,photoUrl="";
-const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","secretMessage","quizQuestion","quizOptions","quizCorrect","countdownAt","meetingDate","meetingTime","theme","photoPosition","letterFont","letterLayout","letterDecor"];
+const fields=["templateId","name","recipient","seal","intro","question","yes","no","placeQuestion","place1","place2","place3","place4","finalTitle","finalText","bgColor","buttonColor","mainPhotoUrl","galleryUrls","photoStyle","photoTiming","musicUrl","musicPreset","secretMessage","quizQuestion","quizOptions","quizCorrect","countdownAt","meetingDate","meetingTime","theme","photoPosition","letterFont","letterLayout","letterDecor"];
 const checks=["fireworksEffect","enableMaybe","enableCustom","allowAlternative","noEffects","heartsEffect","petalsEffect","starsEffect","envelopeEffect","finalEffect"];
 function splitUrls(v){return String(v||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,12)}
 function validImageUrl(v){if(!v)return true;try{const u=new URL(v);return u.protocol==="https:"||u.protocol==="http:"}catch{return false}}
@@ -185,9 +188,9 @@ function updatePhotoPreview(){const urls=[$("mainPhotoUrl").value,...splitUrls($
 function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3200)}
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function getData(){let d={};fields.forEach(k=>d[k]=$(k).value);checks.forEach(k=>d[k]=$(k).checked);d.galleryUrls=splitUrls(d.galleryUrls);d.noEffects=$("noEffects").checked;d.story=readStory();return d}
-function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??({letterFont:"default",letterLayout:"classic",letterDecor:"none"}[k]||"");if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=(k==="enableMaybe"||k==="enableCustom"||k==="fireworksEffect")?d[k]===true:d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
-function showEditor(d={},id=null){editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",photoPosition:"top",heartsEffect:true,petalsEffect:true,starsEffect:true,envelopeEffect:true,finalEffect:true},...d});if(!id){$("templateId").value="date";applyLetterTemplate("date")}$("editor").classList.remove("hidden");$("editorHeading").textContent=id?"Редактирование открытки":"Новая открытка";$("shareArea").classList.toggle("hidden",!id);if(id)$("shareUrl").value=location.origin+location.pathname+"?card="+id}
-function hideEditor(){$("editor").classList.add("hidden")}
+function fill(d){renderStoryEditor(d.story);fields.forEach(k=>{let v=d[k]??({musicPreset:"custom",letterFont:"default",letterLayout:"classic",letterDecor:"none"}[k]||"");if(k==="galleryUrls"&&Array.isArray(v))v=v.join("\n");$(k).value=v});checks.forEach(k=>$(k).checked=(k==="enableMaybe"||k==="enableCustom"||k==="fireworksEffect")?d[k]===true:d[k]!==false);$("noEffects").checked=d.noEffects!==false;photoUrl=d.photoUrl||"";$("mainPhotoUrl").value=d.mainPhotoUrl||(String(d.photoUrl||"").startsWith("http")?d.photoUrl:"");updatePhotoPreview()}
+function showEditor(d={},id=null){stopMusicPreview();editingId=id;fill({...{name:"Приглашение на свидание",recipient:"Котёнок",seal:"Нажми на печать",intro:"У меня есть для тебя план",question:"Пойдёшь со мной на свидание?",yes:"Да, с удовольствием",no:"Нет",placeQuestion:"Куда отправимся?",place1:"Ужин в уютном ресторане",place2:"Прогулка в парке",place3:"Кино",place4:"Пусть будет сюрпризом",finalTitle:"Ура! Идём на свидание ❤️",finalText:"Буду с нетерпением ждать нашей встречи!",bgColor:"#f5ddec",buttonColor:"#a77bd5",photoStyle:"polaroid",photoTiming:"immediately",theme:"romantic",photoPosition:"top",heartsEffect:true,petalsEffect:true,starsEffect:true,envelopeEffect:true,finalEffect:true},...d});if(!id){$("templateId").value="date";applyLetterTemplate("date")}$("editor").classList.remove("hidden");$("editorHeading").textContent=id?"Редактирование открытки":"Новая открытка";$("shareArea").classList.toggle("hidden",!id);if(id)$("shareUrl").value=location.origin+location.pathname+"?card="+id}
+function hideEditor(){stopMusicPreview();$("editor").classList.add("hidden")}
 async function uploadPhoto(){return ""}
 async function saveCard(){try{const d=getData();if(!d.name.trim())throw Error("Укажи название проекта");if(!validImageUrl(d.mainPhotoUrl)||splitUrls(Array.isArray(d.galleryUrls)?d.galleryUrls.join("\n"):d.galleryUrls).some(x=>!validImageUrl(x)))throw Error("Проверь ссылки на фотографии: нужны http/https-ссылки");if(d.story.some(m=>m.photo&&!validImageUrl(m.photo)))throw Error("Проверь ссылки на фото истории");if(d.quizCorrect){const options=quizChoices(d);if(!d.quizQuestion||!d.secretMessage||!Number.isInteger(Number(d.quizCorrect))||Number(d.quizCorrect)<1||Number(d.quizCorrect)>options.length)throw Error("Проверь вопрос, секрет и номер правильного ответа");}d.ownerUid=user.uid;d.updatedAt=serverTimestamp();if(editingId){await setDoc(doc(db,"cards",editingId),d,{merge:true})}else{d.createdAt=serverTimestamp();const r=await addDoc(collection(db,"cards"),d);editingId=r.id}photoUrl="";$("shareUrl").value=location.origin+location.pathname+"?card="+editingId;$("shareArea").classList.remove("hidden");toast("Открытка сохранена в облаке");loadCards()}catch(e){toast(e.message||"Не удалось сохранить")}}
 let displayedResponseCardId=null;
@@ -271,7 +274,63 @@ function photoMarkup(d,where="all"){
 function wirePhotoControls(p,d){const urls=photoList(d);if($("slidePhoto")){let i=0;const set=()=>{$("slidePhoto").src=urls[i];$("slideCount").textContent=(i+1)+" / "+urls.length};$("slidePrev").onclick=()=>{i=(i+urls.length-1)%urls.length;set()};$("slideNext").onclick=()=>{i=(i+1)%urls.length;set()}}
  if($("revealPhoto"))$("revealPhoto").onclick=()=>{$("secretPhoto").classList.remove("hidden");$("revealPhoto").classList.add("hidden")};
  if($("puzzleGrid")){let n=0;$("puzzleGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.disabled)return;b.disabled=true;b.style.opacity="1";n++;$("puzzleStatus").textContent=`Открыто ${n} из 4 частей`;if(n===4){$("puzzleFull").classList.remove("hidden");$("puzzleStatus").textContent="Получилось! ❤️"}})}}
-function addMusic(p,d){if(!d.musicUrl)return;const btn=document.createElement("button");btn.textContent="▶ Включить музыку";btn.style.margin="8px";const audio=new Audio(d.musicUrl);audio.loop=true;audio.preload="none";btn.onclick=async()=>{try{if(audio.paused){await audio.play();btn.textContent="Ⅱ Выключить музыку"}else{audio.pause();btn.textContent="▶ Включить музыку"}}catch(e){toast("Не удалось включить музыку. Проверь прямую ссылку на аудиофайл.")}};p.append(btn)}
+const musicFiles={piano:"synth:piano",gentle:"synth:gentle",ambient:"synth:ambient"};
+const musicScores={
+ piano:{beat:.48,root:60,chords:[[0,4,7,11],[-3,0,4,7],[-5,-1,2,5],[-7,-3,0,4]],melody:[7,11,12,7,4,7,9,4,2,5,9,5,4,2,0,4]},
+ gentle:{beat:.58,root:62,chords:[[0,3,7,10],[-5,-2,2,5],[-8,-5,-1,2],[-3,0,4,7]],melody:[7,5,3,7,10,7,5,2,3,7,8,7,4,0,2,4]},
+ ambient:{beat:.65,root:57,chords:[[0,4,7,14],[-3,0,4,11],[-5,-1,2,9],[-7,-3,0,7]],melody:[14,11,7,4,9,7,4,0,2,4,9,7,4,2,0,7]}
+};
+function createMusicPlayer(src){
+ if(!src.startsWith("synth:"))return new Audio(src);
+ const score=musicScores[src.slice(6)];
+ let context=null,timer=null,master=null,next=0,paused=true;
+ function note(midi,when,duration,volume){
+  const frequency=440*Math.pow(2,(midi-69)/12);
+  [1,2,3].forEach((harmonic,i)=>{
+   const osc=context.createOscillator(),gain=context.createGain();
+   osc.frequency.value=frequency*harmonic;
+   const level=volume*[1,.24,.09][i];
+   gain.gain.setValueAtTime(.0001,when);
+   gain.gain.exponentialRampToValueAtTime(level,when+.018);
+   gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+   osc.connect(gain);gain.connect(master);
+   osc.start(when);osc.stop(when+duration+.02);
+   osc.onended=()=>{osc.disconnect();gain.disconnect()};
+  });
+ }
+ function schedule(){
+  if(!context||paused||next>context.currentTime+1)return;
+  const beat=score.beat;
+  for(let bar=0;bar<8;bar++){
+   const chord=score.chords[bar%4],t=next+bar*4*beat;
+   note(score.root+chord[0]-12,t,beat*3.8,.12);
+   for(let k=0;k<4;k++)note(score.root+chord[k],t+k*beat,beat*2,.075);
+   for(let k=0;k<2;k++)note(score.root+score.melody[(bar*2+k)%16],t+(k*2+.5)*beat,beat*1.6,.11);
+  }
+  next+=32*beat;
+ }
+ return {
+  get paused(){return paused},
+  async play(){
+   if(!paused)return;
+   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+   if(!AudioContextClass)throw Error("Audio unavailable");
+   context=new AudioContextClass();
+   try{
+    await context.resume();
+    master=context.createGain();master.gain.value=.65;master.connect(context.destination);
+    paused=false;next=context.currentTime+.06;schedule();
+    timer=setInterval(schedule,200);
+   }catch(e){this.pause();throw e}
+  },
+  pause(){
+   paused=true;if(timer)clearInterval(timer);timer=null;
+   if(context){context.close().catch(()=>{});context=null}
+  }
+ };
+}
+function musicSource(d){return musicFiles[d.musicPreset]||d.musicUrl||""}
+function addMusic(p,d){const src=musicSource(d);if(!src)return;const btn=document.createElement("button");btn.textContent="▶ Включить музыку";btn.style.margin="8px";const audio=createMusicPlayer(src);audio.loop=true;audio.preload="none";btn.onclick=async()=>{try{if(audio.paused){await audio.play();btn.textContent="Ⅱ Выключить музыку"}else{audio.pause();btn.textContent="▶ Включить музыку"}}catch(e){toast("Не удалось включить музыку. Проверь прямую ссылку на аудиофайл.")}};p.append(btn)}
 function addCountdown(p,d){if(!d.countdownAt)return;const el=document.createElement("div");el.className="countdown";p.append(el);const update=()=>{const diff=new Date(d.countdownAt).getTime()-Date.now();if(diff<=0){el.textContent="Время нашей встречи наступило! ❤️";return}const days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000),secs=Math.floor(diff%60000/1000);el.textContent=`До встречи: ${days} дн. ${hours} ч. ${mins} мин. ${secs} сек.`};update();const timer=setInterval(()=>{if(!el.isConnected){clearInterval(timer);return}update()},1000)}
 function quizChoices(d){return String(d.quizOptions||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,6)}
 function lockedSecret(d){const n=Number(d.quizCorrect);return !!(d.secretMessage&&d.quizQuestion&&Number.isInteger(n)&&n>=1&&n<=quizChoices(d).length)}
@@ -468,5 +527,23 @@ function launchFireworks(){
  }
  setTimeout(()=>layer.remove(),2600);
 }
+let previewAudio=null;
+function stopMusicPreview(){
+ if(previewAudio){previewAudio.pause();previewAudio=null}
+ $("musicPreviewBtn").textContent="▶ Прослушать";
+}
+$("musicPreset").addEventListener("change",stopMusicPreview);
+$("musicUrl").addEventListener("input",stopMusicPreview);
+$("musicPreviewBtn").onclick=async()=>{
+ if(previewAudio&&!previewAudio.paused){stopMusicPreview();return}
+ const src=musicSource({musicPreset:$("musicPreset").value,musicUrl:$("musicUrl").value});
+ if(!src){toast("Выбери мелодию или вставь ссылку");return}
+ try{
+  previewAudio=createMusicPlayer(src);
+  previewAudio.onended=stopMusicPreview;
+  await previewAudio.play();
+  $("musicPreviewBtn").textContent="Ⅱ Остановить";
+ }catch(e){stopMusicPreview();toast("Не удалось воспроизвести музыку")}
+};
 </script>
 </body></html>
