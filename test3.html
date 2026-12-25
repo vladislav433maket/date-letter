@@ -274,9 +274,63 @@ function photoMarkup(d,where="all"){
 function wirePhotoControls(p,d){const urls=photoList(d);if($("slidePhoto")){let i=0;const set=()=>{$("slidePhoto").src=urls[i];$("slideCount").textContent=(i+1)+" / "+urls.length};$("slidePrev").onclick=()=>{i=(i+urls.length-1)%urls.length;set()};$("slideNext").onclick=()=>{i=(i+1)%urls.length;set()}}
  if($("revealPhoto"))$("revealPhoto").onclick=()=>{$("secretPhoto").classList.remove("hidden");$("revealPhoto").classList.add("hidden")};
  if($("puzzleGrid")){let n=0;$("puzzleGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.disabled)return;b.disabled=true;b.style.opacity="1";n++;$("puzzleStatus").textContent=`Открыто ${n} из 4 частей`;if(n===4){$("puzzleFull").classList.remove("hidden");$("puzzleStatus").textContent="Получилось! ❤️"}})}}
-const musicFiles={piano:"music/piano.wav",gentle:"music/gentle.wav",ambient:"music/ambient.wav"};
+const musicFiles={piano:"synth:piano",gentle:"synth:gentle",ambient:"synth:ambient"};
+const musicScores={
+ piano:{beat:.48,root:60,chords:[[0,4,7,11],[-3,0,4,7],[-5,-1,2,5],[-7,-3,0,4]],melody:[7,11,12,7,4,7,9,4,2,5,9,5,4,2,0,4]},
+ gentle:{beat:.58,root:62,chords:[[0,3,7,10],[-5,-2,2,5],[-8,-5,-1,2],[-3,0,4,7]],melody:[7,5,3,7,10,7,5,2,3,7,8,7,4,0,2,4]},
+ ambient:{beat:.65,root:57,chords:[[0,4,7,14],[-3,0,4,11],[-5,-1,2,9],[-7,-3,0,7]],melody:[14,11,7,4,9,7,4,0,2,4,9,7,4,2,0,7]}
+};
+function createMusicPlayer(src){
+ if(!src.startsWith("synth:"))return new Audio(src);
+ const score=musicScores[src.slice(6)];
+ let context=null,timer=null,master=null,next=0,paused=true;
+ function note(midi,when,duration,volume){
+  const frequency=440*Math.pow(2,(midi-69)/12);
+  [1,2,3].forEach((harmonic,i)=>{
+   const osc=context.createOscillator(),gain=context.createGain();
+   osc.frequency.value=frequency*harmonic;
+   const level=volume*[1,.24,.09][i];
+   gain.gain.setValueAtTime(.0001,when);
+   gain.gain.exponentialRampToValueAtTime(level,when+.018);
+   gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+   osc.connect(gain);gain.connect(master);
+   osc.start(when);osc.stop(when+duration+.02);
+   osc.onended=()=>{osc.disconnect();gain.disconnect()};
+  });
+ }
+ function schedule(){
+  if(!context||paused||next>context.currentTime+1)return;
+  const beat=score.beat;
+  for(let bar=0;bar<8;bar++){
+   const chord=score.chords[bar%4],t=next+bar*4*beat;
+   note(score.root+chord[0]-12,t,beat*3.8,.12);
+   for(let k=0;k<4;k++)note(score.root+chord[k],t+k*beat,beat*2,.075);
+   for(let k=0;k<2;k++)note(score.root+score.melody[(bar*2+k)%16],t+(k*2+.5)*beat,beat*1.6,.11);
+  }
+  next+=32*beat;
+ }
+ return {
+  get paused(){return paused},
+  async play(){
+   if(!paused)return;
+   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+   if(!AudioContextClass)throw Error("Audio unavailable");
+   context=new AudioContextClass();
+   try{
+    await context.resume();
+    master=context.createGain();master.gain.value=.65;master.connect(context.destination);
+    paused=false;next=context.currentTime+.06;schedule();
+    timer=setInterval(schedule,200);
+   }catch(e){this.pause();throw e}
+  },
+  pause(){
+   paused=true;if(timer)clearInterval(timer);timer=null;
+   if(context){context.close().catch(()=>{});context=null}
+  }
+ };
+}
 function musicSource(d){return musicFiles[d.musicPreset]||d.musicUrl||""}
-function addMusic(p,d){const src=musicSource(d);if(!src)return;const btn=document.createElement("button");btn.textContent="▶ Включить музыку";btn.style.margin="8px";const audio=new Audio(src);audio.loop=true;audio.preload="none";btn.onclick=async()=>{try{if(audio.paused){await audio.play();btn.textContent="Ⅱ Выключить музыку"}else{audio.pause();btn.textContent="▶ Включить музыку"}}catch(e){toast("Не удалось включить музыку. Проверь прямую ссылку на аудиофайл.")}};p.append(btn)}
+function addMusic(p,d){const src=musicSource(d);if(!src)return;const btn=document.createElement("button");btn.textContent="▶ Включить музыку";btn.style.margin="8px";const audio=createMusicPlayer(src);audio.loop=true;audio.preload="none";btn.onclick=async()=>{try{if(audio.paused){await audio.play();btn.textContent="Ⅱ Выключить музыку"}else{audio.pause();btn.textContent="▶ Включить музыку"}}catch(e){toast("Не удалось включить музыку. Проверь прямую ссылку на аудиофайл.")}};p.append(btn)}
 function addCountdown(p,d){if(!d.countdownAt)return;const el=document.createElement("div");el.className="countdown";p.append(el);const update=()=>{const diff=new Date(d.countdownAt).getTime()-Date.now();if(diff<=0){el.textContent="Время нашей встречи наступило! ❤️";return}const days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000),secs=Math.floor(diff%60000/1000);el.textContent=`До встречи: ${days} дн. ${hours} ч. ${mins} мин. ${secs} сек.`};update();const timer=setInterval(()=>{if(!el.isConnected){clearInterval(timer);return}update()},1000)}
 function quizChoices(d){return String(d.quizOptions||"").split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,6)}
 function lockedSecret(d){const n=Number(d.quizCorrect);return !!(d.secretMessage&&d.quizQuestion&&Number.isInteger(n)&&n>=1&&n<=quizChoices(d).length)}
@@ -485,7 +539,7 @@ $("musicPreviewBtn").onclick=async()=>{
  const src=musicSource({musicPreset:$("musicPreset").value,musicUrl:$("musicUrl").value});
  if(!src){toast("Выбери мелодию или вставь ссылку");return}
  try{
-  previewAudio=new Audio(src);
+  previewAudio=createMusicPlayer(src);
   previewAudio.onended=stopMusicPreview;
   await previewAudio.play();
   $("musicPreviewBtn").textContent="Ⅱ Остановить";
