@@ -127,7 +127,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
    <div><label>Когда показывать фото</label><select id="photoTiming"><option value="immediately">Сразу при открытии ссылки</option><option value="after">После открытия конверта</option><option value="yes">После нажатия «Да»</option></select></div></div>
   </div>
   <div class="featureBox"><h3>🎵 Музыка</h3><label for="musicPreset">Музыкальная библиотека</label>
-   <select id="musicPreset"><option value="custom">Своя ссылка или без музыки</option><option value="piano">Романтическое пианино</option><option value="gentle">Нежная мелодия</option><option value="ambient">Атмосферная музыка</option></select>
+   <select id="musicPreset"><option value="custom">Своя ссылка или без музыки</option><option value="piano">Романтическое пианино</option><option value="gentle">Нежная мелодия</option><option value="ambient">Атмосферная музыка</option><option value="violin">🎻 Скрипка</option><option value="box">🎼 Музыкальная шкатулка</option><option value="guitar">🎸 Акустическая гитара</option><option value="flute">🪈 Флейта</option><option value="synth">🌙 Синтезатор</option><option value="celesta">✨ Челеста</option></select>
    <button id="musicPreviewBtn" type="button">▶ Прослушать</button>
    <label>Своя прямая ссылка на аудиофайл (MP3/OGG)</label><input id="musicUrl" type="url" placeholder="https://...mp3"><div class="muted">Получатель сам нажмёт кнопку включения — браузеры могут блокировать автоматический запуск.</div></div>
   <div class="featureBox"><h3>💝 Секретное послание и мини-игра</h3><label>Секретное послание</label><textarea id="secretMessage" rows="2" placeholder="Напиши что-то особенное..."></textarea><label>Вопрос мини-игры</label><input id="quizQuestion" placeholder="Например: Где будет наше первое свидание?"><label>Варианты ответов — по одному на строку</label><textarea id="quizOptions" rows="3" placeholder="В парке
@@ -274,8 +274,14 @@ function photoMarkup(d,where="all"){
 function wirePhotoControls(p,d){const urls=photoList(d);if($("slidePhoto")){let i=0;const set=()=>{$("slidePhoto").src=urls[i];$("slideCount").textContent=(i+1)+" / "+urls.length};$("slidePrev").onclick=()=>{i=(i+urls.length-1)%urls.length;set()};$("slideNext").onclick=()=>{i=(i+1)%urls.length;set()}}
  if($("revealPhoto"))$("revealPhoto").onclick=()=>{$("secretPhoto").classList.remove("hidden");$("revealPhoto").classList.add("hidden")};
  if($("puzzleGrid")){let n=0;$("puzzleGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.disabled)return;b.disabled=true;b.style.opacity="1";n++;$("puzzleStatus").textContent=`Открыто ${n} из 4 частей`;if(n===4){$("puzzleFull").classList.remove("hidden");$("puzzleStatus").textContent="Получилось! ❤️"}})}}
-const musicFiles={piano:"synth:piano",gentle:"synth:gentle",ambient:"synth:ambient"};
+const musicFiles={piano:"synth:piano",gentle:"synth:gentle",ambient:"synth:ambient",violin:"synth:violin",box:"synth:box",guitar:"synth:guitar",flute:"synth:flute",synth:"synth:synth",celesta:"synth:celesta"};
 const musicScores={
+ box:{instrument:"box",beat:.46,root:67,chords:[[0,4,7,11],[-5,-1,2,5],[-3,0,4,7],[-7,-3,0,4]],melody:[0,7,12,11,7,4,2,7,9,7,4,0,2,4,7,2]},
+ guitar:{instrument:"guitar",beat:.53,root:60,chords:[[0,4,7,12],[-7,-3,0,4],[-3,0,4,7],[-5,-1,2,7]],melody:[7,4,0,4,7,9,7,4,2,5,7,5,4,2,0,4]},
+ flute:{instrument:"flute",beat:.59,root:65,chords:[[0,4,7,11],[-5,-1,2,5],[-3,0,4,7],[-7,-3,0,4]],melody:[7,9,12,9,7,5,4,7,9,14,12,9,7,4,5,0]},
+ synth:{instrument:"synth",beat:.68,root:57,chords:[[0,4,7,14],[-5,-1,2,9],[-3,0,4,11],[-7,-3,0,7]],melody:[0,4,7,11,14,11,7,4,2,7,9,7,4,0,2,7]},
+ celesta:{instrument:"celesta",beat:.51,root:64,chords:[[0,4,7,11],[-3,0,4,7],[-5,-1,2,9],[-7,-3,0,4]],melody:[12,7,4,7,11,14,12,7,9,7,4,2,4,7,2,0]},
+ violin:{instrument:"violin",beat:.56,root:62,chords:[[0,4,7,11],[-5,-1,2,7],[-3,0,4,7],[-7,-3,0,4]],melody:[4,7,9,7,11,9,7,4,5,9,12,11,7,4,2,0]},
  piano:{beat:.48,root:60,chords:[[0,4,7,11],[-3,0,4,7],[-5,-1,2,5],[-7,-3,0,4]],melody:[7,11,12,7,4,7,9,4,2,5,9,5,4,2,0,4]},
  gentle:{beat:.58,root:62,chords:[[0,3,7,10],[-5,-2,2,5],[-8,-5,-1,2],[-3,0,4,7]],melody:[7,5,3,7,10,7,5,2,3,7,8,7,4,0,2,4]},
  ambient:{beat:.65,root:57,chords:[[0,4,7,14],[-3,0,4,11],[-5,-1,2,9],[-7,-3,0,7]],melody:[14,11,7,4,9,7,4,0,2,4,9,7,4,2,0,7]}
@@ -284,18 +290,39 @@ function createMusicPlayer(src){
  if(!src.startsWith("synth:"))return new Audio(src);
  const score=musicScores[src.slice(6)];
  let context=null,timer=null,master=null,next=0,paused=true;
- function note(midi,when,duration,volume){
+ function note(midi,when,duration,volume,voice="pluck"){
   const frequency=440*Math.pow(2,(midi-69)/12);
-  [1,2,3].forEach((harmonic,i)=>{
+  const voices={
+   pluck:[[1,1],[2,.24],[3,.09]],
+   violin:[[1,1],[2,.48],[3,.30],[4,.18],[5,.1]],
+   box:[[1,1],[2.76,.45],[5.4,.19]],
+   guitar:[[1,1],[2,.52],[3,.25],[4,.12],[5,.07]],
+   flute:[[1,1],[2,.12],[3,.04]],
+   synth:[[1,1],[2,.32],[3,.22],[4,.1]],
+   celesta:[[1,1],[2,.18],[3,.22],[6,.1]]
+  };
+  const sustained=["violin","flute","synth"].includes(voice);
+  (voices[voice]||voices.pluck).forEach(([ratio,weight])=>{
    const osc=context.createOscillator(),gain=context.createGain();
-   osc.frequency.value=frequency*harmonic;
-   const level=volume*[1,.24,.09][i];
+   osc.frequency.value=frequency*ratio;
+   const level=volume*weight;
    gain.gain.setValueAtTime(.0001,when);
-   gain.gain.exponentialRampToValueAtTime(level,when+.018);
+   if(sustained){
+    const attack=voice==="synth"?.22:voice==="flute"?.09:.12;
+    gain.gain.exponentialRampToValueAtTime(level,when+attack);
+    gain.gain.setValueAtTime(level*.85,when+duration-.13);
+   }else gain.gain.exponentialRampToValueAtTime(level,when+.018);
    gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
-   osc.connect(gain);gain.connect(master);
-   osc.start(when);osc.stop(when+duration+.02);
-   osc.onended=()=>{osc.disconnect();gain.disconnect()};
+   let vibrato=null,depth=null;
+   if(voice==="violin"||voice==="flute"){
+    vibrato=context.createOscillator();depth=context.createGain();
+    vibrato.frequency.value=voice==="violin"?5.2:4.4;
+    depth.gain.value=frequency*ratio*(voice==="violin"?.003:.0015);
+    vibrato.connect(depth);depth.connect(osc.frequency);
+    vibrato.start(when);vibrato.stop(when+duration+.02);
+   }
+   osc.connect(gain);gain.connect(master);osc.start(when);osc.stop(when+duration+.02);
+   osc.onended=()=>{osc.disconnect();gain.disconnect();if(vibrato){vibrato.disconnect();depth.disconnect()}};
   });
  }
  function schedule(){
@@ -305,7 +332,7 @@ function createMusicPlayer(src){
    const chord=score.chords[bar%4],t=next+bar*4*beat;
    note(score.root+chord[0]-12,t,beat*3.8,.12);
    for(let k=0;k<4;k++)note(score.root+chord[k],t+k*beat,beat*2,.075);
-   for(let k=0;k<2;k++)note(score.root+score.melody[(bar*2+k)%16],t+(k*2+.5)*beat,beat*1.6,.11);
+   for(let k=0;k<2;k++)note(score.root+score.melody[(bar*2+k)%16],t+(k*2+.5)*beat,beat*1.6,.11,score.instrument||"pluck");
   }
   next+=32*beat;
  }
